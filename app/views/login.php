@@ -41,9 +41,9 @@ unset($_SESSION['status_tipo'], $_SESSION['status_mensaje']);
           </div>
         <?php endif; ?>
 
-        <form method="POST" action="../controllers/AuthController.php">
+          <form id="formLogin" method="POST" action="../controllers/AuthController.php" novalidate>
+            
           <input type="hidden" name="accion" value="login">
-
           <label class="form-label-custom">Correo electrónico</label>
           <div class="input-icon-wrapper">
             <i class="fas fa-envelope input-icon"></i>
