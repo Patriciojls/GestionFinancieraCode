@@ -1,6 +1,12 @@
 <?php
 require_once __DIR__ . '/../models/Usuario.php';
 
+// Largo en caracteres; no depende de que la extensión mbstring esté activa
+function longitud(string $texto): int
+{
+    return function_exists('mb_strlen') ? mb_strlen($texto, 'UTF-8') : strlen($texto);
+}
+
 class AuthController
 {
     private ?Usuario $usuarioModel = null;
@@ -89,7 +95,7 @@ class AuthController
             return;
         }
 
-        if (mb_strlen($nombre) < 3 || mb_strlen($nombre) > 100) {
+        if (longitud($nombre) < 3 || longitud($nombre) > 100) {
             $this->redirigir('../views/registro.php', 'error', 'El nombre debe tener entre 3 y 100 caracteres');
             return;
         }

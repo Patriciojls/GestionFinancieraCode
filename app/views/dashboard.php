@@ -47,7 +47,7 @@ if (!isset($_SESSION['id_usuario'])) {
       <a href="demo-cruds/valentincrud.html" class="btn-register" style="width:auto; padding:.8rem 1.5rem;">
         <i class="fas fa-wallet mr-2"></i> Mi membresia 
       </a>
-      <a href="demo-cruds/aldrickcrud.html" class="btn-register" style="width:auto; padding:.8rem 1.5rem;">
+      <a href="demo-cruds/aldrickcrud.php" class="btn-register" style="width:auto; padding:.8rem 1.5rem;">
         <i class="fas fa-wallet mr-2"></i> Ingresos
       </a>
       <a href="demo-cruds/egresoscrud.html" class="btn-register" style="width:auto; padding:.8rem 1.5rem;">

@@ -11,7 +11,7 @@ class Usuario {
 
     public function registrar($nombre, $correo, $password) {
         $hash = password_hash($password, PASSWORD_BCRYPT);
-        $sql  = "INSERT INTO usuario (nombre, correo, password_hash, fecha_registro, estado)
+        $sql  = "INSERT INTO USUARIO (nombre, correo, password_hash, fecha_registro, estado)
                  VALUES (:nombre, :correo, :hash, CURDATE(), 'Activo')";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
@@ -23,7 +23,7 @@ class Usuario {
     }
 
     public function buscarPorCorreo($correo) {
-        $sql  = "SELECT * FROM usuario WHERE correo = :correo LIMIT 1";
+        $sql  = "SELECT * FROM USUARIO WHERE correo = :correo LIMIT 1";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':correo' => $correo]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
