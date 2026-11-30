@@ -76,13 +76,6 @@ unset($_SESSION['status_tipo'], $_SESSION['status_mensaje']);
     </div>
   </div>
 
-  <script>
-    function togglePass() {
-      const input = document.getElementById('inputPass');
-      const icon  = document.getElementById('passIcon');
-      input.type = input.type === 'password' ? 'text' : 'password';
-      icon.classList.toggle('fa-eye'); icon.classList.toggle('fa-eye-slash');
-    }
-  </script>
+  <script src="../js/registro.js"></script>
 </body>
 </html>

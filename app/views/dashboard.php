@@ -71,6 +71,6 @@ if (!isset($_SESSION['id_usuario'])) {
   </div>
 
   <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-  <script src="../controllers/js/dashboardUsuarioScript.js"></script>
+  <script src="../js/dashboard.js"></script>
 </body>
 </html>
