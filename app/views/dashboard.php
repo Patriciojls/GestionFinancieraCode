@@ -3,7 +3,7 @@ session_start();
 
 // Protege la página: si no hay sesión activa, manda a login
 if (!isset($_SESSION['id_usuario'])) {
-    header('Location: login.html');
+    header('Location: login.php');
     exit;
 }
 ?>

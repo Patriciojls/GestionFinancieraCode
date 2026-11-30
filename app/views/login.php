@@ -32,12 +32,12 @@ unset($_SESSION['status_tipo'], $_SESSION['status_mensaje']);
         <?php if ($tipoMsg === 'error'): ?>
           <div class="login-alert d-flex show" style="background: rgba(220,53,69,.08); border-color: rgba(220,53,69,.25); color: #c0392b;">
             <i class="fas fa-exclamation-circle mr-2 align-self-center"></i>
-            <span><?php echo $mensaje; ?></span>
+            <span><?php echo htmlspecialchars($mensaje, ENT_QUOTES, 'UTF-8'); ?></span>
           </div>
         <?php elseif ($tipoMsg === 'exito'): ?>
           <div class="login-alert d-flex show" style="background: rgba(39,174,96,.08); border-color: rgba(39,174,96,.25); color: #27ae60;">
             <i class="fas fa-check-circle mr-2 align-self-center"></i>
-            <span><?php echo $mensaje; ?></span>
+            <span><?php echo htmlspecialchars($mensaje, ENT_QUOTES, 'UTF-8'); ?></span>
           </div>
         <?php endif; ?>
 
@@ -47,22 +47,21 @@ unset($_SESSION['status_tipo'], $_SESSION['status_mensaje']);
           <label class="form-label-custom">Correo electrónico</label>
           <div class="input-icon-wrapper">
             <i class="fas fa-envelope input-icon"></i>
-            <input type="email" class="form-input-custom" name="correo" placeholder="tucorreo@ejemplo.com" required>
+            <input type="email" class="form-input-custom" id="inputCorreo" name="correo" placeholder="tucorreo@ejemplo.com" autocomplete="email">
           </div>
+          <div class="invalid-feedback" id="err-correo"></div>
 
           <label class="form-label-custom">Contraseña</label>
           <div class="input-icon-wrapper" style="position:relative;">
             <i class="fas fa-lock input-icon"></i>
-            <input type="password" class="form-input-custom" id="inputPass" name="password" placeholder="••••••••" style="padding-right: 44px;" required>
-            <button class="input-toggle-pass" onclick="togglePass()" id="togglePassBtn" type="button">
+            <input type="password" class="form-input-custom" id="inputPass" name="password" placeholder="••••••••" style="padding-right: 44px;" autocomplete="current-password">
+            <button class="input-toggle-pass" id="togglePassBtn" type="button">
               <i class="fas fa-eye" id="passIcon"></i>
             </button>
           </div>
+          <div class="invalid-feedback" id="err-password"></div>
 
           <div class="form-options">
-            <label class="form-check-label-custom">
-              <input type="checkbox" class="form-check-input-custom" id="rememberMe" name="rememberMe"> Recordarme
-            </label>
             <a href="#" class="form-forgot">¿Olvidaste tu contraseña?</a>
           </div>
 
@@ -77,6 +76,26 @@ unset($_SESSION['status_tipo'], $_SESSION['status_mensaje']);
     </div>
   </div>
 
+
+  <!-- Modal de confirmación -->
+  <div class="modal fade modal-gfi" id="modalConfirmar" tabindex="-1" role="dialog" aria-labelledby="modalConfirmarTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalConfirmarTitulo">Iniciar sesión</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+        </div>
+        <div class="modal-body">¿Deseas iniciar sesión con estos datos?</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn-confirmar" id="btnConfirmar">Sí, entrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../js/login.js"></script>
 </body>
 </html>

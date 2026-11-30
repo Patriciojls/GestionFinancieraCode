@@ -191,7 +191,7 @@
       border: 1.5px solid #e8e8e8;
       border-radius: 8px;
       padding: 13px 16px;
-      font-family: 'Inter', sans-serif;
+      font-family: 'Raleway', sans-serif;
       font-size: .9rem;
       color: #1a1a1a;
       outline: none;
@@ -278,7 +278,7 @@
       border: none;
       border-radius: 8px;
       padding: 14px;
-      font-family: 'Inter', sans-serif;
+      font-family: 'Raleway', sans-serif;
       font-size: .95rem;
       font-weight: 800;
       letter-spacing: .5px;
@@ -319,7 +319,7 @@
       border: 2px solid #e8e8e8;
       border-radius: 8px;
       padding: 13px;
-      font-family: 'Inter', sans-serif;
+      font-family: 'Raleway', sans-serif;
       font-size: .9rem;
       font-weight: 700;
       cursor: pointer;
@@ -1236,3 +1236,30 @@
 
 
    
+
+
+/* ===== Validación de formularios (Paso 2) ===== */
+.form-input-custom.is-invalid {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 3px rgba(220,53,69,.15);
+}
+.input-icon-wrapper + .invalid-feedback {
+  margin: -14px 0 16px;
+  font-size: .78rem;
+  font-weight: 700;
+  color: #e74c3c;
+}
+
+/* ===== Modal de confirmación ===== */
+.modal-gfi .modal-content {
+  border: none;
+  border-radius: 12px;
+  font-family: 'Raleway', sans-serif;
+}
+.modal-gfi .modal-header { border-bottom: 3px solid #F4A820; }
+.modal-gfi .modal-title { font-weight: 800; }
+.modal-gfi .btn-confirmar {
+  background: #F4A820; color: #1a1a1a; border: none;
+  font-weight: 800; border-radius: 8px; padding: .55rem 1.4rem;
+}
+.modal-gfi .btn-confirmar:hover { background: #d4880a; color: #fff; }

@@ -21,6 +21,12 @@ class AuthController
      */
     public function manejarPeticion(): void
     {
+        // Solo se aceptan peticiones POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirigir('../views/login.php', 'error', 'Acción no válida');
+            return;
+        }
+
         $accion = $_POST['accion'] ?? '';
 
         match ($accion) {
@@ -33,17 +39,25 @@ class AuthController
 
     private function login(): void
     {
-        $correo   = $_POST['correo']   ?? '';
+        $correo   = trim($_POST['correo'] ?? '');
         $password = $_POST['password'] ?? '';
 
-        if (empty($correo) || empty($password)) {
+        if ($correo === '' || $password === '') {
             $this->redirigir('../views/login.php', 'error', 'Completa todos los campos');
+            return;
+        }
+
+        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            $this->redirigir('../views/login.php', 'error', 'Escribe un correo válido');
             return;
         }
 
         $usuario = $this->usuarioModel->verificarLogin($correo, $password);
 
         if ($usuario) {
+            // Evita session fixation: nuevo ID de sesión al autenticar
+            session_regenerate_id(true);
+
             $_SESSION['id_usuario'] = $usuario['id_usuario'];
             $_SESSION['nombre']     = $usuario['nombre'];
             
@@ -57,22 +71,48 @@ class AuthController
 
     private function registro(): void
     {
-        $nombre   = $_POST['nombre']   ?? '';
-        $correo   = $_POST['correo']   ?? '';
-        $password = $_POST['password'] ?? '';
+        $nombre    = trim($_POST['nombre'] ?? '');
+        $correo    = trim($_POST['correo'] ?? '');
+        $password  = $_POST['password']  ?? '';
+        $confirmar = $_POST['confirmar'] ?? '';
 
-        if (empty($nombre) || empty($correo) || empty($password)) {
+        if ($nombre === '' || $correo === '' || $password === '' || $confirmar === '') {
             $this->redirigir('../views/registro.php', 'error', 'Completa todos los campos');
             return;
         }
 
+        if (mb_strlen($nombre) < 3 || mb_strlen($nombre) > 100) {
+            $this->redirigir('../views/registro.php', 'error', 'El nombre debe tener entre 3 y 100 caracteres');
+            return;
+        }
+
+        if (!filter_var($correo, FILTER_VALIDATE_EMAIL) || strlen($correo) > 150) {
+            $this->redirigir('../views/registro.php', 'error', 'Escribe un correo válido');
+            return;
+        }
+
+        if (strlen($password) < 8 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
+            $this->redirigir('../views/registro.php', 'error', 'La contraseña debe tener mínimo 8 caracteres, con letras y números');
+            return;
+        }
+
+        if ($password !== $confirmar) {
+            $this->redirigir('../views/registro.php', 'error', 'Las contraseñas no coinciden');
+            return;
+        }
+
         try {
-            $id = $this->usuarioModel->registrar($nombre, $correo, $password);
-            
+            $this->usuarioModel->registrar($nombre, $correo, $password);
+
             // Si se registra bien, mandamos el mensaje de éxito hacia el login
             $this->redirigir('../views/login.php', 'exito', 'Cuenta creada correctamente. ¡Inicia sesión!');
-        } catch (Exception $e) {
-            $this->redirigir('../views/registro.php', 'error', 'El correo ya está registrado');
+        } catch (PDOException $e) {
+            // 23000 = violación de restricción (correo UNIQUE duplicado)
+            if ($e->getCode() === '23000') {
+                $this->redirigir('../views/registro.php', 'error', 'El correo ya está registrado');
+            } else {
+                $this->redirigir('../views/registro.php', 'error', 'No se pudo crear la cuenta. Intenta más tarde');
+            }
         }
     }
 
