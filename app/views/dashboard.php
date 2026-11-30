@@ -1,6 +1,11 @@
 <?php
 session_start();
 
+// Evita que el navegador guarde esta página (el botón "atrás" no la mostrará tras cerrar sesión)
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
+
 // Protege la página: si no hay sesión activa, manda a login
 if (!isset($_SESSION['id_usuario'])) {
     header('Location: login.php');
@@ -31,14 +36,9 @@ if (!isset($_SESSION['id_usuario'])) {
       </div>
 
 
-      <form method="POST" action="../controllers/AuthController.php" style="display: inline;">
-    <input type="hidden" name="accion" value="logout">
-    <button type="submit" class="btn-login" style="width:auto; padding:.6rem 1.5rem;">
+      <button type="button" id="btnCerrarSesion" class="btn-login" style="width:auto; padding:.6rem 1.5rem;">
         <i class="fas fa-sign-out-alt mr-2"></i> Cerrar sesión
-
-        
-    </button>
-</form>
+      </button>
     </div>
 
     <!-- Navegación a secciones -->
@@ -70,7 +70,25 @@ if (!isset($_SESSION['id_usuario'])) {
 
   </div>
 
+  <!-- Modal de confirmación: cerrar sesión -->
+  <div class="modal fade modal-gfi" id="modalLogout" tabindex="-1" role="dialog" aria-labelledby="modalLogoutTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalLogoutTitulo">Cerrar sesión</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+        </div>
+        <div class="modal-body">¿Seguro que deseas cerrar tu sesión?</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn-confirmar" id="btnConfirmarLogout">Sí, cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../js/dashboard.js"></script>
 </body>
 </html>

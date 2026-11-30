@@ -2,6 +2,11 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+// Si ya hay una sesión activa, no tiene caso mostrar el login
+if (isset($_SESSION['id_usuario'])) {
+    header('Location: dashboard.php');
+    exit;
+}
 // Captura temporal de mensajes (Flash memory)
 $tipoMsg = $_SESSION['status_tipo'] ?? '';
 $mensaje = $_SESSION['status_mensaje'] ?? '';

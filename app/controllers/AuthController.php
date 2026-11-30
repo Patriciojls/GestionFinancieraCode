@@ -3,7 +3,7 @@ require_once __DIR__ . '/../models/Usuario.php';
 
 class AuthController
 {
-    private Usuario $usuarioModel;
+    private ?Usuario $usuarioModel = null;
 
     public function __construct()
     {
@@ -11,8 +11,16 @@ class AuthController
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
+    }
 
-        $this->usuarioModel = new Usuario();
+    // El modelo (y su conexión a la BD) se crea solo cuando se necesita:
+    // así cerrar sesión funciona aunque la base de datos no responda.
+    private function modelo(): Usuario
+    {
+        if ($this->usuarioModel === null) {
+            $this->usuarioModel = new Usuario();
+        }
+        return $this->usuarioModel;
     }
 
     /**
@@ -52,7 +60,7 @@ class AuthController
             return;
         }
 
-        $usuario = $this->usuarioModel->verificarLogin($correo, $password);
+        $usuario = $this->modelo()->verificarLogin($correo, $password);
 
         if ($usuario) {
             // Evita session fixation: nuevo ID de sesión al autenticar
@@ -102,7 +110,7 @@ class AuthController
         }
 
         try {
-            $this->usuarioModel->registrar($nombre, $correo, $password);
+            $this->modelo()->registrar($nombre, $correo, $password);
 
             // Si se registra bien, mandamos el mensaje de éxito hacia el login
             $this->redirigir('../views/login.php', 'exito', 'Cuenta creada correctamente. ¡Inicia sesión!');
@@ -118,7 +126,19 @@ class AuthController
 
     private function logout(): void
     {
+        // 1) Vaciar los datos de la sesión
+        $_SESSION = [];
+
+        // 2) Borrar la cookie de sesión del navegador
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000,
+                $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+        }
+
+        // 3) Destruir la sesión en el servidor
         session_destroy();
+
         header("Location: ../views/login.php");
         exit;
     }
