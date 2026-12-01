@@ -1,74 +1,63 @@
 <?php
-/**
- * TestimonioController — API JSON de Testimonios.
- *   GET  ?accion=listar | POST accion=crear | actualizar | eliminar
- * Los POST requieren la cabecera X-CSRF-Token. Todo se limita al usuario de la sesión.
- */
-require_once __DIR__ . '/../config/api.php';
-require_once __DIR__ . '/../models/Testimonio.php';
+// TestimonioController.php — recibe los formularios de Testimonios (crear, actualizar, eliminar)
+session_start();
+require_once '../config/mensajes.php';
+require_once '../models/Testimonio.php';
 
-$idUsuario = iniciarApi();
-$accion    = $_REQUEST['accion'] ?? '';
+$destino = '../views/demo-cruds/patriciocrud.php';
 
-/** Valida comentario (10-1000 caracteres) y calificación (1 a 5). */
-function validarTestimonio(array $in): array
-{
-    $errores = [];
-    $comentario = trim((string) ($in['comentario'] ?? ''));
-    if ($comentario === '') {
-        $errores['comentario'] = 'El testimonio es obligatorio.';
-    } elseif (longitud($comentario) < 10 || longitud($comentario) > 1000) {
-        $errores['comentario'] = 'El testimonio debe tener entre 10 y 1000 caracteres.';
-    }
+// Protección: sin sesión se manda al login
+if (!isset($_SESSION['id_usuario'])) {
+    header('Location: ../views/login.php');
+    exit;
+}
 
-    $califTxt = trim((string) ($in['calificacion'] ?? ''));
-    if ($califTxt === '') {
-        $errores['calificacion'] = 'Selecciona una calificación.';
-    } elseif (!preg_match('/^[1-5]$/', $califTxt)) {
-        $errores['calificacion'] = 'La calificación debe ser de 1 a 5.';
-    }
-    return [$errores, ['comentario' => $comentario, 'calificacion' => (int) $califTxt]];
+$idUsuario = $_SESSION['id_usuario'];
+$accion = '';
+if (isset($_POST['accion'])) {
+    $accion = $_POST['accion'];
 }
 
 try {
-    $modelo = new Testimonio();
+    $testimonioModel = new Testimonio();
 
-    switch ($accion) {
-        case 'listar':
-            exigirMetodo('GET');
-            responder(200, ['exito' => true, 'testimonios' => $modelo->obtenerPorUsuario($idUsuario)]);
+    if ($accion == 'crear' || $accion == 'actualizar') {
+        $comentario = trim($_POST['comentario']);
+        $calificacion = trim($_POST['calificacion']);
 
-        case 'crear':
-            exigirMetodo('POST');
-            [$errores, $d] = validarTestimonio($_POST);
-            if ($errores) responder(422, ['exito' => false, 'mensaje' => 'Revisa los campos marcados.', 'errores' => $errores]);
-            $id = $modelo->crear($idUsuario, $d['comentario'], $d['calificacion']);
-            responder(201, ['exito' => true, 'mensaje' => 'Testimonio guardado correctamente.', 'id' => $id]);
+        // Validación en el servidor
+        if (strlen($comentario) < 10 || strlen($comentario) > 1000) {
+            avisar('error', 'El testimonio debe tener entre 10 y 1000 caracteres.', $destino);
+        }
+        if (!preg_match('/^[1-5]$/', $calificacion)) {
+            avisar('error', 'La calificación debe ser de 1 a 5.', $destino);
+        }
 
-        case 'actualizar':
-            exigirMetodo('POST');
-            $id = (int) ($_POST['id_testimonio'] ?? 0);
-            if ($id <= 0 || !$modelo->existe($id, $idUsuario)) {
-                responder(404, ['exito' => false, 'mensaje' => 'El testimonio no existe.']);
-            }
-            [$errores, $d] = validarTestimonio($_POST);
-            if ($errores) responder(422, ['exito' => false, 'mensaje' => 'Revisa los campos marcados.', 'errores' => $errores]);
-            $modelo->actualizar($id, $idUsuario, $d['comentario'], $d['calificacion']);
-            responder(200, ['exito' => true, 'mensaje' => 'Testimonio actualizado correctamente.']);
+        if ($accion == 'crear') {
+            $testimonioModel->crear($idUsuario, $comentario, $calificacion);
+            avisar('exito', 'Testimonio guardado correctamente.', $destino);
+        }
 
-        case 'eliminar':
-            exigirMetodo('POST');
-            $id = (int) ($_POST['id_testimonio'] ?? 0);
-            if ($id <= 0 || !$modelo->existe($id, $idUsuario)) {
-                responder(404, ['exito' => false, 'mensaje' => 'El testimonio no existe.']);
-            }
-            $modelo->eliminar($id, $idUsuario);
-            responder(200, ['exito' => true, 'mensaje' => 'Testimonio eliminado correctamente.']);
+        $id = $_POST['id_testimonio'];
+        if (!$testimonioModel->obtenerPorId($id, $idUsuario)) {
+            avisar('error', 'El testimonio no existe.', $destino);
+        }
+        $testimonioModel->actualizar($id, $idUsuario, $comentario, $calificacion);
+        avisar('exito', 'Testimonio actualizado correctamente.', $destino);
 
-        default:
-            responder(400, ['exito' => false, 'mensaje' => 'Acción no válida.']);
+    } elseif ($accion == 'eliminar') {
+        $id = $_POST['id_testimonio'];
+        if (!$testimonioModel->obtenerPorId($id, $idUsuario)) {
+            avisar('error', 'El testimonio no existe.', $destino);
+        }
+        $testimonioModel->eliminar($id, $idUsuario);
+        avisar('exito', 'Testimonio eliminado correctamente.', $destino);
     }
-} catch (Throwable $e) {
+
+    header('Location: ' . $destino);
+    exit;
+
+} catch (PDOException $e) {
     error_log('TestimonioController: ' . $e->getMessage());
-    responder(500, ['exito' => false, 'mensaje' => 'Ocurrió un error en el servidor. Intenta más tarde.']);
+    avisar('error', 'Ocurrió un error en el servidor. Intenta más tarde.', $destino);
 }
