@@ -1,60 +1,71 @@
 <?php
-/**
- * GastoController — API JSON del módulo de Egresos (tabla GASTO_PERSONAL).
- *   GET  ?accion=listar                     -> lista + resumen
- *   POST accion=crear|actualizar|eliminar   -> requiere cabecera X-CSRF-Token
- * Todas las operaciones se limitan al usuario de la sesión.
- */
-require_once __DIR__ . '/../config/api.php';
-require_once __DIR__ . '/../models/Gasto.php';
+// GastoController.php — recibe los formularios de Egresos (crear, actualizar, eliminar)
+session_start();
+require_once '../config/mensajes.php';
+require_once '../models/Gasto.php';
 
-$idUsuario = iniciarApi();
-$accion    = $_REQUEST['accion'] ?? '';
+$destino = '../views/demo-cruds/egresoscrud.php';
+
+// Protección: sin sesión se manda al login
+if (!isset($_SESSION['id_usuario'])) {
+    header('Location: ../views/login.php');
+    exit;
+}
+
+$idUsuario = $_SESSION['id_usuario'];
+$accion = '';
+if (isset($_POST['accion'])) {
+    $accion = $_POST['accion'];
+}
 
 try {
-    $modelo = new Gasto();
+    $gastoModel = new Gasto();
 
-    switch ($accion) {
+    if ($accion == 'crear' || $accion == 'actualizar') {
+        $monto = trim($_POST['monto']);
+        $fecha = trim($_POST['fecha']);
+        $categoria = trim($_POST['categoria']);
+        $descripcion = trim($_POST['descripcion']);
 
-        case 'listar':
-            exigirMetodo('GET');
-            responder(200, [
-                'exito'    => true,
-                'egresos' => $modelo->obtenerPorUsuario($idUsuario),
-                'resumen'  => $modelo->resumen($idUsuario),
-            ]);
+        // Validación en el servidor
+        if (!is_numeric($monto) || $monto <= 0 || $monto > 99999999.99) {
+            avisar('error', 'Escribe un monto válido mayor a 0.', $destino);
+        }
+        if ($fecha == '' || strtotime($fecha) === false) {
+            avisar('error', 'Escribe una fecha válida.', $destino);
+        }
+        if (!array_key_exists($categoria, $gastoModel->categorias)) {
+            avisar('error', 'Selecciona una categoría válida.', $destino);
+        }
+        if (strlen($descripcion) > 255) {
+            avisar('error', 'La descripción no puede pasar de 255 caracteres.', $destino);
+        }
 
-        case 'crear':
-            exigirMetodo('POST');
-            [$errores, $d] = validarMovimiento($_POST, Gasto::CATEGORIAS, 'categoría');
-            if ($errores) responder(422, ['exito' => false, 'mensaje' => 'Revisa los campos marcados.', 'errores' => $errores]);
-            $id = $modelo->crear($idUsuario, $d['monto'], $d['fecha'], $d['categoria'], $d['descripcion']);
-            responder(201, ['exito' => true, 'mensaje' => 'Egreso agregado correctamente.', 'id' => $id]);
+        if ($accion == 'crear') {
+            $gastoModel->crear($idUsuario, $monto, $fecha, $categoria, $descripcion);
+            avisar('exito', 'Egreso agregado correctamente.', $destino);
+        }
 
-        case 'actualizar':
-            exigirMetodo('POST');
-            $id = (int) ($_POST['id_gasto'] ?? 0);
-            if ($id <= 0 || !$modelo->obtenerPorId($id, $idUsuario)) {
-                responder(404, ['exito' => false, 'mensaje' => 'El egreso no existe.']);
-            }
-            [$errores, $d] = validarMovimiento($_POST, Gasto::CATEGORIAS, 'categoría');
-            if ($errores) responder(422, ['exito' => false, 'mensaje' => 'Revisa los campos marcados.', 'errores' => $errores]);
-            $modelo->actualizar($id, $idUsuario, $d['monto'], $d['fecha'], $d['categoria'], $d['descripcion']);
-            responder(200, ['exito' => true, 'mensaje' => 'Egreso actualizado correctamente.']);
+        $id = $_POST['id_gasto'];
+        if (!$gastoModel->obtenerPorId($id, $idUsuario)) {
+            avisar('error', 'El egreso no existe.', $destino);
+        }
+        $gastoModel->actualizar($id, $idUsuario, $monto, $fecha, $categoria, $descripcion);
+        avisar('exito', 'Egreso actualizado correctamente.', $destino);
 
-        case 'eliminar':
-            exigirMetodo('POST');
-            $id = (int) ($_POST['id_gasto'] ?? 0);
-            if ($id <= 0 || !$modelo->obtenerPorId($id, $idUsuario)) {
-                responder(404, ['exito' => false, 'mensaje' => 'El egreso no existe.']);
-            }
-            $modelo->eliminar($id, $idUsuario);
-            responder(200, ['exito' => true, 'mensaje' => 'Egreso eliminado correctamente.']);
-
-        default:
-            responder(400, ['exito' => false, 'mensaje' => 'Acción no válida.']);
+    } elseif ($accion == 'eliminar') {
+        $id = $_POST['id_gasto'];
+        if (!$gastoModel->obtenerPorId($id, $idUsuario)) {
+            avisar('error', 'El egreso no existe.', $destino);
+        }
+        $gastoModel->eliminar($id, $idUsuario);
+        avisar('exito', 'Egreso eliminado correctamente.', $destino);
     }
-} catch (Throwable $e) {
+
+    header('Location: ' . $destino);
+    exit;
+
+} catch (PDOException $e) {
     error_log('GastoController: ' . $e->getMessage());
-    responder(500, ['exito' => false, 'mensaje' => 'Ocurrió un error en el servidor. Intenta más tarde.']);
+    avisar('error', 'Ocurrió un error en el servidor. Intenta más tarde.', $destino);
 }
