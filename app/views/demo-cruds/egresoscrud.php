@@ -1,15 +1,34 @@
+<?php
+session_start();
+
+// Evita que el navegador guarde la página (el botón "atrás" no la mostrará tras cerrar sesión)
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
+
+// Protege la página: sin sesión activa se manda al login
+if (!isset($_SESSION['id_usuario'])) {
+    header('Location: ../login.php');
+    exit;
+}
+
+// Token CSRF para las operaciones que modifican datos
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <title>Egresos — GFI</title>
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <meta name="csrf-token" content="<?php echo htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8'); ?>">
 
   <link rel="preconnect" href="https://fonts.gstatic.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
-  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="../css/styleGFI.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <style>
     /* Estilos específicos para la página de Egresos */
@@ -253,10 +272,34 @@
       cursor: pointer; transition: all 0.3s;
     }
     .btn-delete-confirm:hover { background: #ff0000; }
+  
+    /* ===== Validación, avisos y estados vacíos ===== */
+    .form-input-custom, .form-select-custom { margin-bottom: 0; }
+    .form-input-custom.is-invalid, .form-select-custom.is-invalid {
+      border-color: #ff4444;
+      box-shadow: 0 0 0 3px rgba(255, 68, 68, 0.15);
+    }
+    .invalid-feedback { color: #ff7777; font-size: .78rem; font-weight: 700; margin-top: .35rem; }
+
+    #alertaGlobal {
+      position: fixed; top: 1rem; left: 50%; transform: translateX(-50%);
+      z-index: 2000; min-width: 280px; max-width: 90%;
+      padding: .8rem 1.2rem; border-radius: 8px; font-size: .9rem; font-weight: 700;
+      box-shadow: 0 6px 24px rgba(0,0,0,.5); display: none;
+    }
+    #alertaGlobal.ok  { background: #1e3a28; border: 1px solid #27ae60; color: #6fe3a0; }
+    #alertaGlobal.err { background: #3a1e1e; border: 1px solid #ff4444; color: #ff9a9a; }
+
+    .sin-datos { color: #888; text-align: center; padding: 2rem 1rem !important; }
+    .btn-confirm-ok { background: #f4a820; color: #111; border: none; padding: .8rem 2rem;
+      border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-confirm-ok:hover { background: #d4880a; }
   </style>
 </head>
 
 <body>
+  <div id="alertaGlobal" role="alert"></div>
+
   <div class="egresos-wrapper">
 
     <!-- Header -->
@@ -269,10 +312,10 @@
         <p class="egresos-subtitle">Administra y visualiza todo el dinero que sale de tus cuentas</p>
       </div>
       <div style="display: flex; gap: 1rem; align-items: center;">
-        <a href="dashboard.php" class="btn-cancel">
+        <a href="../dashboard.php" class="btn-cancel">
           <i class="fas fa-arrow-left mr-2"></i> Volver
         </a>
-        <button class="btn-nuevo-egreso" data-toggle="modal" data-target="#modalNuevoEgreso">
+        <button type="button" class="btn-nuevo-egreso" id="btnNuevoEgreso">
           <i class="fas fa-plus"></i> Registrar Egreso
         </button>
       </div>
@@ -283,17 +326,17 @@
       <div class="resumen-card">
         <div class="resumen-icon"><i class="fas fa-calendar-check"></i></div>
         <p class="resumen-label">Egresos del Mes</p>
-        <p class="resumen-valor">$9,850.00</p>
+        <p class="resumen-valor" id="resTotalMes">$0.00</p>
       </div>
       <div class="resumen-card">
         <div class="resumen-icon"><i class="fas fa-chart-line"></i></div>
-        <p class="resumen-label">Promedio por Egreso</p>
-        <p class="resumen-valor">$3,283.33</p>
+        <p class="resumen-label">Promedio por Egreso (mes)</p>
+        <p class="resumen-valor" id="resPromedio">$0.00</p>
       </div>
       <div class="resumen-card">
         <div class="resumen-icon"><i class="fas fa-wallet"></i></div>
         <p class="resumen-label">Total Acumulado (Año)</p>
-        <p class="resumen-valor">$68,400.00</p>
+        <p class="resumen-valor" id="resTotalAnio">$0.00</p>
       </div>
     </div>
 
@@ -314,48 +357,8 @@
               <th class="text-center">Acciones</th>
             </tr>
           </thead>
-          <tbody>
-            <!-- Egreso 1 -->
-            <tr>
-              <td>09/07/2026</td>
-              <td><span class="categoria-badge"><i class="fas fa-home"></i> Renta</span></td>
-              <td style="color:#ccc;">Pago mensual de renta del departamento</td>
-              <td class="text-right monto-egreso">-$5,500.00</td>
-              <td>
-                <div class="acciones-cell justify-content-end">
-                  <button class="btn-action edit" data-toggle="modal" data-target="#modalEditarEgreso" title="Editar"><i class="fas fa-edit"></i></button>
-                  <button class="btn-action delete" data-toggle="modal" data-target="#modalEliminarEgreso" title="Eliminar"><i class="fas fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-
-            <!-- Egreso 2 -->
-            <tr>
-              <td>06/07/2026</td>
-              <td><span class="categoria-badge"><i class="fas fa-utensils"></i> Alimentación</span></td>
-              <td style="color:#ccc;">Compra semanal en supermercado</td>
-              <td class="text-right monto-egreso">-$2,150.00</td>
-              <td>
-                <div class="acciones-cell justify-content-end">
-                  <button class="btn-action edit" data-toggle="modal" data-target="#modalEditarEgreso" title="Editar"><i class="fas fa-edit"></i></button>
-                  <button class="btn-action delete" data-toggle="modal" data-target="#modalEliminarEgreso" title="Eliminar"><i class="fas fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-
-            <!-- Egreso 3 -->
-            <tr>
-              <td>03/07/2026</td>
-              <td><span class="categoria-badge"><i class="fas fa-gas-pump"></i> Transporte</span></td>
-              <td style="color:#ccc;">Gasolina y mantenimiento del auto</td>
-              <td class="text-right monto-egreso">-$2,200.00</td>
-              <td>
-                <div class="acciones-cell justify-content-end">
-                  <button class="btn-action edit" data-toggle="modal" data-target="#modalEditarEgreso" title="Editar"><i class="fas fa-edit"></i></button>
-                  <button class="btn-action delete" data-toggle="modal" data-target="#modalEliminarEgreso" title="Eliminar"><i class="fas fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
+          <tbody id="tbodyEgresos">
+            <tr><td colspan="5" class="sin-datos">Cargando egresos...</td></tr>
           </tbody>
         </table>
       </div>
@@ -363,35 +366,36 @@
 
   </div>
 
-  <!-- ================================================================= -->
-  <!-- MODAL: CREAR (CREATE) -->
-  <!-- ================================================================= -->
-  <div class="modal fade" id="modalNuevoEgreso" tabindex="-1" role="dialog" aria-hidden="true">
+  <!-- MODAL: FORMULARIO (crear / editar) -->
+  <div class="modal fade" id="modalFormEgreso" tabindex="-1" role="dialog" aria-labelledby="tituloFormEgreso" aria-hidden="true" data-backdrop="static">
     <div class="modal-dialog modal-dialog-centered" role="document">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title"><i class="fas fa-plus-circle" style="color: #ff4444;"></i> Registrar Nuevo Egreso</h5>
-          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+          <h5 class="modal-title" id="tituloFormEgreso"><i class="fas fa-plus-circle" style="color: #ff4444;"></i> Registrar Nuevo Egreso</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span>&times;</span></button>
         </div>
         <div class="modal-body">
-          <form>
+          <form id="formEgreso" novalidate>
+            <input type="hidden" name="id_gasto" id="inputId" value="">
             <div class="row">
               <div class="col-md-6">
                 <div class="form-group">
-                  <label class="form-label-custom">Fecha</label>
-                  <input type="date" class="form-input-custom" value="2026-07-17" required>
+                  <label class="form-label-custom" for="inputFecha">Fecha</label>
+                  <input type="date" class="form-input-custom" id="inputFecha" name="fecha">
+                  <div class="invalid-feedback" id="err-fecha"></div>
                 </div>
               </div>
               <div class="col-md-6">
                 <div class="form-group">
-                  <label class="form-label-custom">Monto ($)</label>
-                  <input type="number" class="form-input-custom" placeholder="0.00" min="0" step="0.01" required>
+                  <label class="form-label-custom" for="inputMonto">Monto ($)</label>
+                  <input type="number" class="form-input-custom" id="inputMonto" name="monto" placeholder="0.00" min="0.01" step="0.01">
+                  <div class="invalid-feedback" id="err-monto"></div>
                 </div>
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label-custom">Categoría</label>
-              <select class="form-select-custom" required>
+              <label class="form-label-custom" for="inputCategoria">Categoría</label>
+              <select class="form-select-custom" id="inputCategoria" name="categoria">
                 <option value="">Selecciona una categoría...</option>
                 <option value="renta">🏠 Renta / Hipoteca</option>
                 <option value="alimentacion">🍽️ Alimentación</option>
@@ -400,16 +404,18 @@
                 <option value="entretenimiento">🎬 Entretenimiento</option>
                 <option value="otros">📦 Otros gastos</option>
               </select>
+              <div class="invalid-feedback" id="err-categoria"></div>
             </div>
-            <div class="form-group">
-              <label class="form-label-custom">Descripción (Opcional)</label>
-              <input type="text" class="form-input-custom" placeholder="Ej: Pago de renta, Compra de despensa...">
+            <div class="form-group mb-0">
+              <label class="form-label-custom" for="inputDescripcion">Descripción (Opcional)</label>
+              <input type="text" class="form-input-custom" id="inputDescripcion" name="descripcion" maxlength="255" placeholder="Ej: Pago de renta, Compra de despensa...">
+              <div class="invalid-feedback" id="err-descripcion"></div>
             </div>
           </form>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-cancel" data-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn-submit-red" onclick="alert('¡Simulación: Egreso registrado con éxito!'); $('#modalNuevoEgreso').modal('hide');">
+          <button type="submit" form="formEgreso" class="btn-submit-red" id="btnGuardar">
             <i class="fas fa-save mr-2"></i> Guardar Egreso
           </button>
         </div>
@@ -417,78 +423,42 @@
     </div>
   </div>
 
-  <!-- ================================================================= -->
-  <!-- MODAL: EDITAR (UPDATE) -->
-  <!-- ================================================================= -->
-  <div class="modal fade" id="modalEditarEgreso" tabindex="-1" role="dialog" aria-hidden="true">
+  <!-- MODAL: CONFIRMAR GUARDADO (antes de enviar el formulario) -->
+  <div class="modal fade" id="modalConfirmar" tabindex="-1" role="dialog" aria-labelledby="tituloConfirmar" aria-hidden="true" data-backdrop="static">
     <div class="modal-dialog modal-dialog-centered" role="document">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title"><i class="fas fa-edit" style="color: #f4a820;"></i> Editar Egreso</h5>
-          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+          <h5 class="modal-title" id="tituloConfirmar"><i class="fas fa-question-circle" style="color: #f4a820;"></i> Confirmar</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span>&times;</span></button>
         </div>
-        <div class="modal-body">
-          <div class="alert py-2 mb-3" role="alert" style="background:rgba(244,168,32,0.1); border:1px solid rgba(244,168,32,0.3); color:#f4a820; font-size:0.85rem;">
-            <i class="fas fa-info-circle"></i> Vista de simulación: Los datos ya se encuentran pre-cargados.
-          </div>
-          <form>
-            <div class="row">
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label class="form-label-custom">Fecha</label>
-                  <input type="date" class="form-input-custom" value="2026-07-06" required>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label class="form-label-custom">Monto ($)</label>
-                  <input type="number" class="form-input-custom" value="2150.00" min="0" step="0.01" required>
-                </div>
-              </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label-custom">Categoría</label>
-              <select class="form-select-custom" required>
-                <option value="alimentacion" selected>🍽️ Alimentación</option>
-                <option value="renta">🏠 Renta / Hipoteca</option>
-                <option value="transporte">⛽ Transporte</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label-custom">Descripción</label>
-              <input type="text" class="form-input-custom" value="Compra semanal en supermercado" required>
-            </div>
-          </form>
-        </div>
+        <div class="modal-body" id="textoConfirmar"></div>
         <div class="modal-footer">
           <button type="button" class="btn-cancel" data-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn-submit-red" onclick="alert('¡Simulación: Egreso actualizado!'); $('#modalEditarEgreso').modal('hide');">
-            <i class="fas fa-save mr-2"></i> Actualizar
+          <button type="button" class="btn-confirm-ok" id="btnConfirmarGuardar">
+            <i class="fas fa-check mr-2"></i> Sí, continuar
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ================================================================= -->
   <!-- MODAL: ELIMINAR (DELETE) -->
-  <!-- ================================================================= -->
-  <div class="modal fade" id="modalEliminarEgreso" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal fade" id="modalEliminarEgreso" tabindex="-1" role="dialog" aria-labelledby="tituloEliminar" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
       <div class="modal-content">
         <div class="modal-header" style="background: rgba(255, 68, 68, 0.1);">
-          <h5 class="modal-title"><i class="fas fa-exclamation-triangle" style="color: #ff4444;"></i> ¿Confirmar eliminación?</h5>
-          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+          <h5 class="modal-title" id="tituloEliminar"><i class="fas fa-exclamation-triangle" style="color: #ff4444;"></i> ¿Confirmar eliminación?</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span>&times;</span></button>
         </div>
         <div class="modal-body">
-          <p style="color: #fff; margin-bottom: 0.5rem;">¿Estás seguro de que deseas eliminar este egreso?</p>
+          <p style="color: #fff; margin-bottom: 0.5rem;" id="textoEliminar">¿Estás seguro de que deseas eliminar este egreso?</p>
           <p style="color: #888; font-size: 0.9rem; margin-bottom: 0;">
             <strong style="color: #ff4444;">Advertencia:</strong> Esta acción no se puede deshacer. El monto se restará de tu balance total de egresos.
           </p>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-cancel" data-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn-delete-confirm" onclick="alert('¡Simulación: Egreso eliminado!'); $('#modalEliminarEgreso').modal('hide');">
+          <button type="button" class="btn-delete-confirm" id="btnConfirmarEliminar">
             <i class="fas fa-trash mr-2"></i> Sí, Eliminar
           </button>
         </div>
@@ -498,7 +468,7 @@
 
   <!-- Scripts -->
   <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../../js/egresoscrud.js"></script>
 </body>
 </html>
