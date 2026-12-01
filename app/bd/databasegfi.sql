@@ -6,6 +6,7 @@
 -- ============================================================================
 
 -- Crea la base de datos solo si no existe para evitar errores de duplicación.
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS gfi_db;
 USE gfi_db;
 
@@ -40,6 +41,11 @@ CREATE TABLE MEMBRESIA (
     caracteristicas TEXT
 );
 
+-- Planes disponibles (el módulo de suscripción los lee de aquí).
+INSERT INTO MEMBRESIA (nombre_plan, precio_mensual, duracion_meses, caracteristicas) VALUES
+('Básico', 99.00, 1, 'Control de ingresos, egresos, deudas y metas.'),
+('Premium', 249.00, 1, 'Todo el plan Básico más reportes y soporte prioritario.');
+
 -- Propósito: Tabla intermedia (Muchos a Muchos) que registra qué usuarios tienen 
 --            qué membresía, junto con su historial de vigencia y pagos.
 CREATE TABLE SUSCRIPCION (
@@ -53,8 +59,11 @@ CREATE TABLE SUSCRIPCION (
     fecha_inicio DATE NOT NULL,
     fecha_fin DATE NOT NULL,
     
-    -- estado_pago: Estado de la transacción (ej. 'Pagado', 'Pendiente', 'Rechazado').
+    -- estado_pago: Estado de la suscripción (ej. 'Pagado', 'Cancelado').
     estado_pago VARCHAR(50) NOT NULL,
+
+    -- metodo_pago: Cómo paga el usuario (Tarjeta, PayPal u OXXO).
+    metodo_pago VARCHAR(30) NOT NULL DEFAULT 'Tarjeta',
     
     -- ON DELETE CASCADE: Si se borra un usuario, se eliminan automáticamente sus registros de suscripción.
     FOREIGN KEY (id_usuario) REFERENCES USUARIO(id_usuario) ON DELETE CASCADE,

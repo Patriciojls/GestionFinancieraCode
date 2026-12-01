@@ -1,15 +1,34 @@
+<?php
+session_start();
+
+// Evita que el navegador guarde la página (el botón "atrás" no la mostrará tras cerrar sesión)
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
+
+// Protege la página: sin sesión activa se manda al login
+if (!isset($_SESSION['id_usuario'])) {
+    header('Location: ../login.php');
+    exit;
+}
+
+// Token CSRF para las operaciones que modifican datos
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="<?php echo htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8'); ?>">
   <title>Suscripción — GFI</title>
-  <meta content="width=device-width, initial-scale=1.0" name="viewport">
 
   <link rel="preconnect" href="https://fonts.gstatic.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
-  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="../css/styleGFI.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <style>
     /* Estilos específicos para la página de Suscripción */
@@ -265,10 +284,32 @@
       cursor: pointer; transition: all 0.3s;
     }
     .btn-delete-confirm:hover { background: #ff0000; }
+
+    /* ===== Validación, avisos y modal de confirmación ===== */
+    .form-input-custom.is-invalid, .form-select-custom.is-invalid {
+      border-color: #e74c3c;
+      box-shadow: 0 0 0 3px rgba(231,76,60,.15);
+    }
+    .invalid-feedback { color: #ff6b6b; font-size: .78rem; font-weight: bold; margin-top: .3rem; }
+
+    #alertaGlobal {
+      position: fixed; top: 1rem; left: 50%; transform: translateX(-50%);
+      z-index: 2000; min-width: 280px; max-width: 90%;
+      padding: .8rem 1.2rem; border-radius: 8px; font-size: .9rem; font-weight: bold;
+      box-shadow: 0 6px 24px rgba(0,0,0,.5); display: none;
+    }
+    #alertaGlobal.ok  { background: #1e3a28; border: 1px solid #27ae60; color: #6fe3a0; }
+    #alertaGlobal.err { background: #3a1e1e; border: 1px solid #e74c3c; color: #ff9a9a; }
+    .estado-vencido { background: rgba(136, 136, 136, 0.15); color: #aaa; }
+    .btn-modal-ok { background: #f4a820; color: #0f0f0f; border: none; padding: .8rem 2rem; border-radius: 8px; font-weight: 700; }
+    .btn-modal-ok.peligro { background: #ff4444; color: #fff; }
+    .sin-datos { color: #888; text-align: center; padding: 2rem 1rem; }
   </style>
 </head>
+<body style="font-family:'Inter',sans-serif; background:#0f0f0f; color:#fff;">
 
-<body>
+  <div id="alertaGlobal" role="alert"></div>
+
   <div class="suscripcion-wrapper">
 
     <!-- Header -->
@@ -281,10 +322,10 @@
         <p class="suscripcion-subtitle">Administra tu membresía y el historial de tu plan</p>
       </div>
       <div style="display: flex; gap: 1rem; align-items: center;">
-        <a href="dashboard.php" class="btn-cancel">
+        <a href="../dashboard.php" class="btn-cancel">
           <i class="fas fa-arrow-left mr-2"></i> Volver
         </a>
-        <button class="btn-nueva-suscripcion" data-toggle="modal" data-target="#modalContratarPlan">
+        <button type="button" class="btn-nueva-suscripcion" id="btnAbrirPlan">
           <i class="fas fa-plus"></i> Contratar / Cambiar Plan
         </button>
       </div>
@@ -295,17 +336,17 @@
       <div class="resumen-card">
         <div class="resumen-icon"><i class="fas fa-gem"></i></div>
         <p class="resumen-label">Plan Actual</p>
-        <p class="resumen-valor" style="font-size:1.4rem;">Premium</p>
+        <p class="resumen-valor" style="font-size:1.4rem;" id="resPlan">—</p>
       </div>
       <div class="resumen-card">
         <div class="resumen-icon"><i class="fas fa-dollar-sign"></i></div>
         <p class="resumen-label">Costo Mensual</p>
-        <p class="resumen-valor">$249.00</p>
+        <p class="resumen-valor" id="resCosto">—</p>
       </div>
       <div class="resumen-card">
         <div class="resumen-icon"><i class="fas fa-calendar-alt"></i></div>
-        <p class="resumen-label">Próximo Cobro</p>
-        <p class="resumen-valor" style="font-size:1.4rem;">10/08/2026</p>
+        <p class="resumen-label">Vigente hasta</p>
+        <p class="resumen-valor" style="font-size:1.4rem;" id="resFecha">—</p>
       </div>
     </div>
 
@@ -327,35 +368,8 @@
               <th class="text-center">Acciones</th>
             </tr>
           </thead>
-          <tbody>
-            <!-- Registro 1 -->
-            <tr>
-              <td>10/07/2026</td>
-              <td><span class="plan-badge"><i class="fas fa-gem"></i> Premium</span></td>
-              <td style="color:#ccc;">Tarjeta de Crédito</td>
-              <td class="text-right monto-suscripcion">$249.00</td>
-              <td class="text-center"><span class="estado-badge estado-activo"><i class="fas fa-check-circle"></i> Activo</span></td>
-              <td>
-                <div class="acciones-cell justify-content-center">
-                  <button class="btn-action edit" data-toggle="modal" data-target="#modalContratarPlan" title="Cambiar plan"><i class="fas fa-edit"></i></button>
-                  <button class="btn-action delete" data-toggle="modal" data-target="#modalEliminarSuscripcion" title="Cancelar"><i class="fas fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-
-            <!-- Registro 2 -->
-            <tr>
-              <td>10/06/2026</td>
-              <td><span class="plan-badge"><i class="fas fa-box"></i> Básico</span></td>
-              <td style="color:#ccc;">PayPal</td>
-              <td class="text-right monto-suscripcion">$99.00</td>
-              <td class="text-center"><span class="estado-badge estado-cancelado"><i class="fas fa-times-circle"></i> Cancelado</span></td>
-              <td>
-                <div class="acciones-cell justify-content-center">
-                  <span style="color:#555; font-size:.8rem;">— Sin acciones —</span>
-                </div>
-              </td>
-            </tr>
+          <tbody id="tablaHistorial">
+            <tr><td colspan="6" class="sin-datos">Cargando...</td></tr>
           </tbody>
         </table>
       </div>
@@ -363,42 +377,37 @@
 
   </div>
 
-  <!-- ================================================================= -->
-  <!-- MODAL: CONTRATAR / CAMBIAR PLAN (CREATE / UPDATE) -->
-  <!-- ================================================================= -->
-  <div class="modal fade" id="modalContratarPlan" tabindex="-1" role="dialog" aria-hidden="true">
+  <!-- ===== Modal: contratar / cambiar plan (CREATE / UPDATE) ===== -->
+  <div class="modal fade" id="modalPlan" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title"><i class="fas fa-gem" style="color: #f4a820;"></i> Contratar / Cambiar Plan</h5>
-          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span>&times;</span></button>
         </div>
         <div class="modal-body">
-          <div class="alert py-2 mb-3" role="alert" style="background:rgba(244,168,32,0.1); border:1px solid rgba(244,168,32,0.3); color:#f4a820; font-size:0.85rem;">
-            <i class="fas fa-info-circle"></i> Actualmente tienes el plan <strong>Premium</strong>.
-          </div>
-          <form>
+          <div class="alert py-2 mb-3" role="alert" id="avisoPlanActual" style="display:none; background:rgba(244,168,32,0.1); border:1px solid rgba(244,168,32,0.3); color:#f4a820; font-size:0.85rem;"></div>
+          <form id="formPlan" novalidate>
             <div class="form-group">
-              <label class="form-label-custom">Plan</label>
-              <select class="form-select-custom" required>
-                <option value="basico">Plan Básico — $99.00/mes</option>
-                <option value="premium" selected>Plan Premium — $249.00/mes</option>
-              </select>
+              <label class="form-label-custom" for="f_plan">Plan</label>
+              <select class="form-select-custom" id="f_plan" name="id_membresia"></select>
+              <div class="invalid-feedback" id="err-f_plan"></div>
             </div>
             <div class="form-group">
-              <label class="form-label-custom">Método de Pago</label>
-              <select class="form-select-custom" required>
+              <label class="form-label-custom" for="f_metodo">Método de Pago</label>
+              <select class="form-select-custom" id="f_metodo" name="metodo_pago">
                 <option value="">Selecciona cómo vas a pagar...</option>
-                <option value="tarjeta">Tarjeta de Crédito / Débito</option>
-                <option value="paypal">PayPal</option>
-                <option value="oxxo">Pago en OXXO</option>
+                <option value="Tarjeta">Tarjeta de Crédito / Débito</option>
+                <option value="PayPal">PayPal</option>
+                <option value="OXXO">Pago en OXXO</option>
               </select>
+              <div class="invalid-feedback" id="err-f_metodo"></div>
             </div>
           </form>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-cancel" data-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn-submit-gold" onclick="alert('¡Simulación: Plan contratado/actualizado con éxito!'); $('#modalContratarPlan').modal('hide');">
+          <button type="submit" class="btn-submit-gold" form="formPlan">
             <i class="fas fa-save mr-2"></i> Confirmar
           </button>
         </div>
@@ -406,35 +415,25 @@
     </div>
   </div>
 
-  <!-- ================================================================= -->
-  <!-- MODAL: CANCELAR SUSCRIPCIÓN (DELETE) -->
-  <!-- ================================================================= -->
-  <div class="modal fade" id="modalEliminarSuscripcion" tabindex="-1" role="dialog" aria-hidden="true">
+  <!-- ===== Modal de confirmación (contratar / cambiar / cancelar) ===== -->
+  <div class="modal fade" id="modalConfirmar" tabindex="-1" role="dialog" aria-labelledby="modalTitulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
       <div class="modal-content">
-        <div class="modal-header" style="background: rgba(255, 68, 68, 0.1);">
-          <h5 class="modal-title"><i class="fas fa-exclamation-triangle" style="color: #ff4444;"></i> ¿Confirmar cancelación?</h5>
-          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitulo">Confirmar</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span>&times;</span></button>
         </div>
-        <div class="modal-body">
-          <p style="color: #fff; margin-bottom: 0.5rem;">¿Estás seguro de que deseas cancelar tu suscripción actual?</p>
-          <p style="color: #888; font-size: 0.9rem; margin-bottom: 0;">
-            <strong style="color: #ff4444;">Advertencia:</strong> Perderás acceso a los beneficios del plan Premium.
-          </p>
-        </div>
+        <div class="modal-body" id="modalTexto"></div>
         <div class="modal-footer">
-          <button type="button" class="btn-cancel" data-dismiss="modal">Mantener Plan</button>
-          <button type="button" class="btn-delete-confirm" onclick="alert('¡Simulación: Suscripción cancelada!'); $('#modalEliminarSuscripcion').modal('hide');">
-            <i class="fas fa-trash mr-2"></i> Sí, Cancelar
-          </button>
+          <button type="button" class="btn-cancel" data-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn-modal-ok" id="btnModalOk">Aceptar</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Scripts -->
   <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../../js/valentincrud.js"></script>
 </body>
 </html>
