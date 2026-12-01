@@ -2,6 +2,7 @@
 // AuthController.php — recibe los formularios de login, registro y logout
 session_start();
 require_once '../models/Usuario.php';
+require_once '../config/mensajes.php';
 
 $accion = '';
 if (isset($_POST['accion'])) {
@@ -83,14 +84,5 @@ if ($accion == 'login') {
 
 } else {
     header('Location: ../views/login.php');
-    exit;
-}
-
-// Guarda el mensaje en la sesión y regresa a la página indicada
-function avisar($tipo, $mensaje, $destino)
-{
-    $_SESSION['tipo'] = $tipo;
-    $_SESSION['mensaje'] = $mensaje;
-    header('Location: ' . $destino);
     exit;
 }

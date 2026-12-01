@@ -1,60 +1,71 @@
 <?php
-/**
- * IngresoController — API JSON del módulo de Ingresos.
- *   GET  ?accion=listar                     -> lista + resumen
- *   POST accion=crear|actualizar|eliminar   -> requiere cabecera X-CSRF-Token
- * Todas las operaciones se limitan al usuario de la sesión.
- */
-require_once __DIR__ . '/../config/api.php';
-require_once __DIR__ . '/../models/Ingreso.php';
+// IngresoController.php — recibe los formularios de Ingresos (crear, actualizar, eliminar)
+session_start();
+require_once '../config/mensajes.php';
+require_once '../models/Ingreso.php';
 
-$idUsuario = iniciarApi();
-$accion    = $_REQUEST['accion'] ?? '';
+$destino = '../views/demo-cruds/aldrickcrud.php';
+
+// Protección: sin sesión se manda al login
+if (!isset($_SESSION['id_usuario'])) {
+    header('Location: ../views/login.php');
+    exit;
+}
+
+$idUsuario = $_SESSION['id_usuario'];
+$accion = '';
+if (isset($_POST['accion'])) {
+    $accion = $_POST['accion'];
+}
 
 try {
-    $modelo = new Ingreso();
+    $ingresoModel = new Ingreso();
 
-    switch ($accion) {
+    if ($accion == 'crear' || $accion == 'actualizar') {
+        $monto = trim($_POST['monto']);
+        $fecha = trim($_POST['fecha']);
+        $categoria = trim($_POST['categoria']);
+        $descripcion = trim($_POST['descripcion']);
 
-        case 'listar':
-            exigirMetodo('GET');
-            responder(200, [
-                'exito'    => true,
-                'ingresos' => $modelo->obtenerPorUsuario($idUsuario),
-                'resumen'  => $modelo->resumen($idUsuario),
-            ]);
+        // Validación en el servidor
+        if (!is_numeric($monto) || $monto <= 0 || $monto > 99999999.99) {
+            avisar('error', 'Escribe un monto válido mayor a 0.', $destino);
+        }
+        if ($fecha == '' || strtotime($fecha) === false) {
+            avisar('error', 'Escribe una fecha válida.', $destino);
+        }
+        if (!array_key_exists($categoria, $ingresoModel->categorias)) {
+            avisar('error', 'Selecciona una fuente válida.', $destino);
+        }
+        if (strlen($descripcion) > 255) {
+            avisar('error', 'La descripción no puede pasar de 255 caracteres.', $destino);
+        }
 
-        case 'crear':
-            exigirMetodo('POST');
-            [$errores, $d] = validarMovimiento($_POST, Ingreso::CATEGORIAS, 'fuente');
-            if ($errores) responder(422, ['exito' => false, 'mensaje' => 'Revisa los campos marcados.', 'errores' => $errores]);
-            $id = $modelo->crear($idUsuario, $d['monto'], $d['fecha'], $d['categoria'], $d['descripcion']);
-            responder(201, ['exito' => true, 'mensaje' => 'Ingreso agregado correctamente.', 'id' => $id]);
+        if ($accion == 'crear') {
+            $ingresoModel->crear($idUsuario, $monto, $fecha, $categoria, $descripcion);
+            avisar('exito', 'Ingreso agregado correctamente.', $destino);
+        }
 
-        case 'actualizar':
-            exigirMetodo('POST');
-            $id = (int) ($_POST['id_ingreso'] ?? 0);
-            if ($id <= 0 || !$modelo->obtenerPorId($id, $idUsuario)) {
-                responder(404, ['exito' => false, 'mensaje' => 'El ingreso no existe.']);
-            }
-            [$errores, $d] = validarMovimiento($_POST, Ingreso::CATEGORIAS, 'fuente');
-            if ($errores) responder(422, ['exito' => false, 'mensaje' => 'Revisa los campos marcados.', 'errores' => $errores]);
-            $modelo->actualizar($id, $idUsuario, $d['monto'], $d['fecha'], $d['categoria'], $d['descripcion']);
-            responder(200, ['exito' => true, 'mensaje' => 'Ingreso actualizado correctamente.']);
+        $id = $_POST['id_ingreso'];
+        if (!$ingresoModel->obtenerPorId($id, $idUsuario)) {
+            avisar('error', 'El ingreso no existe.', $destino);
+        }
+        $ingresoModel->actualizar($id, $idUsuario, $monto, $fecha, $categoria, $descripcion);
+        avisar('exito', 'Ingreso actualizado correctamente.', $destino);
 
-        case 'eliminar':
-            exigirMetodo('POST');
-            $id = (int) ($_POST['id_ingreso'] ?? 0);
-            if ($id <= 0 || !$modelo->obtenerPorId($id, $idUsuario)) {
-                responder(404, ['exito' => false, 'mensaje' => 'El ingreso no existe.']);
-            }
-            $modelo->eliminar($id, $idUsuario);
-            responder(200, ['exito' => true, 'mensaje' => 'Ingreso eliminado correctamente.']);
-
-        default:
-            responder(400, ['exito' => false, 'mensaje' => 'Acción no válida.']);
+    } elseif ($accion == 'eliminar') {
+        $id = $_POST['id_ingreso'];
+        if (!$ingresoModel->obtenerPorId($id, $idUsuario)) {
+            avisar('error', 'El ingreso no existe.', $destino);
+        }
+        $ingresoModel->eliminar($id, $idUsuario);
+        avisar('exito', 'Ingreso eliminado correctamente.', $destino);
     }
-} catch (Throwable $e) {
+
+    header('Location: ' . $destino);
+    exit;
+
+} catch (PDOException $e) {
     error_log('IngresoController: ' . $e->getMessage());
-    responder(500, ['exito' => false, 'mensaje' => 'Ocurrió un error en el servidor. Intenta más tarde.']);
+    avisar('error', 'Ocurrió un error en el servidor. Intenta más tarde.', $destino);
 }
