@@ -1,79 +1,63 @@
 <?php
-/**
- * SuscripcionController — API JSON del módulo de Suscripción.
- *   GET  ?accion=listar     -> planes, suscripción activa e historial
- *   POST accion=guardar     -> contrata un plan (o cambia el actual)
- *   POST accion=cancelar    -> cancela la suscripción activa
- * Los POST requieren la cabecera X-CSRF-Token. Todo se limita al usuario de la sesión.
- */
-require_once __DIR__ . '/../config/api.php';
-require_once __DIR__ . '/../models/Suscripcion.php';
+// SuscripcionController.php — recibe los formularios de Suscripción (guardar plan y cancelar)
+session_start();
+require_once '../config/mensajes.php';
+require_once '../models/Suscripcion.php';
 
-$idUsuario = iniciarApi();
-$accion    = $_REQUEST['accion'] ?? '';
+$destino = '../views/demo-cruds/valentincrud.php';
 
-const METODOS_PAGO = ['Tarjeta', 'PayPal', 'OXXO'];
+// Protección: sin sesión se manda al login
+if (!isset($_SESSION['id_usuario'])) {
+    header('Location: ../views/login.php');
+    exit;
+}
+
+$idUsuario = $_SESSION['id_usuario'];
+$accion = '';
+if (isset($_POST['accion'])) {
+    $accion = $_POST['accion'];
+}
 
 try {
-    $modelo = new Suscripcion();
+    $suscripcionModel = new Suscripcion();
 
-    switch ($accion) {
+    if ($accion == 'guardar') {
+        $idPlan = trim($_POST['id_membresia']);
+        $metodo = trim($_POST['metodo_pago']);
 
-        case 'listar':
-            exigirMetodo('GET');
-            responder(200, [
-                'exito'     => true,
-                'planes'    => $modelo->planes(),
-                'historial' => $modelo->historial($idUsuario),
-            ]);
+        // Validación en el servidor
+        $plan = $suscripcionModel->plan($idPlan);
+        if (!$plan) {
+            avisar('error', 'Selecciona un plan válido.', $destino);
+        }
+        if (!in_array($metodo, $suscripcionModel->metodos)) {
+            avisar('error', 'Selecciona un método de pago válido.', $destino);
+        }
 
-        case 'guardar':
-            exigirMetodo('POST');
-            $errores = [];
+        // Si ya tiene este mismo plan activo, no tiene caso contratarlo otra vez
+        $activa = $suscripcionModel->activa($idUsuario);
+        if ($activa && $activa['id_membresia'] == $idPlan) {
+            avisar('error', 'Ya tienes este plan. Elige otro para cambiarlo.', $destino);
+        }
 
-            $idPlan = (int) ($_POST['id_membresia'] ?? 0);
-            $plan   = $idPlan > 0 ? $modelo->plan($idPlan) : null;
-            if (trim((string) ($_POST['id_membresia'] ?? '')) === '') {
-                $errores['id_membresia'] = 'Selecciona un plan.';
-            } elseif (!$plan) {
-                $errores['id_membresia'] = 'El plan seleccionado no existe.';
-            }
+        $suscripcionModel->contratar($idUsuario, $idPlan, $plan['duracion_meses'], $metodo);
+        if ($activa) {
+            avisar('exito', 'Plan actualizado correctamente.', $destino);
+        }
+        avisar('exito', 'Plan contratado correctamente.', $destino);
 
-            $metodo = trim((string) ($_POST['metodo_pago'] ?? ''));
-            if ($metodo === '') {
-                $errores['metodo_pago'] = 'Selecciona un método de pago.';
-            } elseif (!in_array($metodo, METODOS_PAGO, true)) {
-                $errores['metodo_pago'] = 'Método de pago no válido.';
-            }
-
-            if (!$errores) {
-                $activa = $modelo->activa($idUsuario);
-                if ($activa && (int) $activa['id_membresia'] === $idPlan) {
-                    $errores['id_membresia'] = 'Ya tienes este plan. Elige otro para cambiarlo.';
-                }
-            }
-            if ($errores) responder(422, ['exito' => false, 'mensaje' => 'Revisa los campos marcados.', 'errores' => $errores]);
-
-            $cambio = $modelo->activa($idUsuario) !== null;
-            $id = $modelo->contratar($idUsuario, $plan, $metodo);
-            responder(201, [
-                'exito'   => true,
-                'mensaje' => $cambio ? 'Plan actualizado correctamente.' : 'Plan contratado correctamente.',
-                'id'      => $id,
-            ]);
-
-        case 'cancelar':
-            exigirMetodo('POST');
-            if (!$modelo->activa($idUsuario)) {
-                responder(404, ['exito' => false, 'mensaje' => 'No tienes una suscripción activa.']);
-            }
-            $modelo->cancelar($idUsuario);
-            responder(200, ['exito' => true, 'mensaje' => 'Suscripción cancelada correctamente.']);
-
-        default:
-            responder(400, ['exito' => false, 'mensaje' => 'Acción no válida.']);
+    } elseif ($accion == 'cancelar') {
+        if (!$suscripcionModel->activa($idUsuario)) {
+            avisar('error', 'No tienes una suscripción activa.', $destino);
+        }
+        $suscripcionModel->cancelar($idUsuario);
+        avisar('exito', 'Suscripción cancelada correctamente.', $destino);
     }
-} catch (Throwable $e) {
+
+    header('Location: ' . $destino);
+    exit;
+
+} catch (PDOException $e) {
     error_log('SuscripcionController: ' . $e->getMessage());
-    responder(500, ['exito' => false, 'mensaje' => 'Ocurrió un error en el servidor. Intenta más tarde.']);
+    avisar('error', 'Ocurrió un error en el servidor. Intenta más tarde.', $destino);
 }
