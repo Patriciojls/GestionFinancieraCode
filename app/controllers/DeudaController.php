@@ -13,17 +13,6 @@ require_once __DIR__ . '/../models/Deuda.php';
 $idUsuario = iniciarApi();
 $accion    = $_REQUEST['accion'] ?? '';
 
-/** Quita comas/espacios y comprueba que sea un número positivo con máximo 2 decimales. */
-function numeroValido(string $texto, float $maximo, bool $permitirCero = false): ?float
-{
-    $t = str_replace(',', '', trim($texto));
-    if (!preg_match('/^\d+(\.\d{1,2})?$/', $t)) return null;
-    $n = (float) $t;
-    if ($n > $maximo) return null;
-    if ($n == 0 && !$permitirCero) return null;
-    return $n;
-}
-
 /** Valida los datos de una deuda nueva. Devuelve [errores por campo, datos limpios]. */
 function validarDeuda(array $in): array
 {

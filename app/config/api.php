@@ -17,6 +17,17 @@ function longitud(string $texto): int
     return function_exists('mb_strlen') ? mb_strlen($texto, 'UTF-8') : strlen($texto);
 }
 
+/** Quita comas/espacios y comprueba que sea un número con máximo 2 decimales. Devuelve null si no es válido. */
+function numeroValido(string $texto, float $maximo, bool $permitirCero = false): ?float
+{
+    $t = str_replace(',', '', trim($texto));
+    if (!preg_match('/^\d+(\.\d{1,2})?$/', $t)) return null;
+    $n = (float) $t;
+    if ($n > $maximo) return null;
+    if ($n == 0 && !$permitirCero) return null;
+    return $n;
+}
+
 /**
  * Inicia la sesión, envía cabeceras JSON y exige usuario autenticado.
  * Toda petición POST debe traer la cabecera X-CSRF-Token válida.
