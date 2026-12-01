@@ -1,128 +1,84 @@
 <?php
-/**
- * DeudaController — API JSON del módulo de Deudas.
- *   GET  ?accion=listar                 -> lista de deudas del usuario
- *   POST accion=crear                   -> registra una deuda nueva
- *   POST accion=abonar                  -> registra un pago (resta al saldo)
- *   POST accion=eliminar                -> borra una deuda
- * Los POST requieren la cabecera X-CSRF-Token. Todo se limita al usuario de la sesión.
- */
-require_once __DIR__ . '/../config/api.php';
-require_once __DIR__ . '/../models/Deuda.php';
+// DeudaController.php — recibe los formularios de Deudas (crear, abonar, eliminar)
+session_start();
+require_once '../config/mensajes.php';
+require_once '../models/Deuda.php';
 
-$idUsuario = iniciarApi();
-$accion    = $_REQUEST['accion'] ?? '';
+$destino = '../views/demo-cruds/azrielcrud.php';
 
-/** Valida los datos de una deuda nueva. Devuelve [errores por campo, datos limpios]. */
-function validarDeuda(array $in): array
-{
-    $errores = [];
+// Protección: sin sesión se manda al login
+if (!isset($_SESSION['id_usuario'])) {
+    header('Location: ../views/login.php');
+    exit;
+}
 
-    $nombre = trim((string) ($in['nombre'] ?? ''));
-    if ($nombre === '') {
-        $errores['nombre'] = 'El nombre es obligatorio.';
-    } elseif (longitud($nombre) < 3 || longitud($nombre) > 100) {
-        $errores['nombre'] = 'El nombre debe tener entre 3 y 100 caracteres.';
-    }
-
-    $montoTxt = trim((string) ($in['monto_total'] ?? ''));
-    $monto = numeroValido($montoTxt, 99999999.99);
-    if ($montoTxt === '') {
-        $errores['monto_total'] = 'El monto total es obligatorio.';
-    } elseif ($monto === null) {
-        $errores['monto_total'] = 'Escribe un monto mayor a 0 (máximo 2 decimales).';
-    }
-
-    $tasaTxt = trim((string) ($in['tasa_interes_anual'] ?? ''));
-    $tasa = numeroValido($tasaTxt, 100, true);
-    if ($tasaTxt === '') {
-        $errores['tasa_interes_anual'] = 'La tasa de interés es obligatoria.';
-    } elseif ($tasa === null) {
-        $errores['tasa_interes_anual'] = 'Escribe una tasa entre 0 y 100 (máximo 2 decimales).';
-    }
-
-    $pagoTxt = trim((string) ($in['pago_mensual'] ?? ''));
-    $pago = numeroValido($pagoTxt, 99999999.99);
-    if ($pagoTxt === '') {
-        $errores['pago_mensual'] = 'El pago mensual es obligatorio.';
-    } elseif ($pago === null) {
-        $errores['pago_mensual'] = 'Escribe un pago mayor a 0 (máximo 2 decimales).';
-    }
-
-    $fecha = trim((string) ($in['fecha_inicio'] ?? ''));
-    $f = DateTime::createFromFormat('Y-m-d', $fecha);
-    if ($fecha === '') {
-        $errores['fecha_inicio'] = 'La fecha de inicio es obligatoria.';
-    } elseif (!$f || $f->format('Y-m-d') !== $fecha) {
-        $errores['fecha_inicio'] = 'Escribe una fecha válida.';
-    }
-
-    return [$errores, [
-        'nombre' => $nombre,
-        'monto'  => (float) $monto,
-        'tasa'   => (float) $tasa,
-        'pago'   => (float) $pago,
-        'fecha'  => $fecha,
-    ]];
+$idUsuario = $_SESSION['id_usuario'];
+$accion = '';
+if (isset($_POST['accion'])) {
+    $accion = $_POST['accion'];
 }
 
 try {
-    $modelo = new Deuda();
+    $deudaModel = new Deuda();
 
-    switch ($accion) {
+    if ($accion == 'crear') {
+        $nombre = trim($_POST['nombre']);
+        $monto = trim($_POST['monto_total']);
+        $tasa = trim($_POST['tasa_interes_anual']);
+        $pago = trim($_POST['pago_mensual']);
+        $fecha = trim($_POST['fecha_inicio']);
 
-        case 'listar':
-            exigirMetodo('GET');
-            responder(200, ['exito' => true, 'deudas' => $modelo->obtenerPorUsuario($idUsuario)]);
+        // Validación en el servidor
+        if (strlen($nombre) < 3 || strlen($nombre) > 100) {
+            avisar('error', 'El nombre debe tener entre 3 y 100 caracteres.', $destino);
+        }
+        if (!is_numeric($monto) || $monto <= 0 || $monto > 99999999.99) {
+            avisar('error', 'Escribe un monto total mayor a 0.', $destino);
+        }
+        if (!is_numeric($tasa) || $tasa < 0 || $tasa > 100) {
+            avisar('error', 'Escribe una tasa de interés entre 0 y 100.', $destino);
+        }
+        if (!is_numeric($pago) || $pago <= 0 || $pago > 99999999.99) {
+            avisar('error', 'Escribe un pago mensual mayor a 0.', $destino);
+        }
+        if ($fecha == '' || strtotime($fecha) === false) {
+            avisar('error', 'Escribe una fecha de inicio válida.', $destino);
+        }
 
-        case 'crear':
-            exigirMetodo('POST');
-            [$errores, $d] = validarDeuda($_POST);
-            if ($errores) responder(422, ['exito' => false, 'mensaje' => 'Revisa los campos marcados.', 'errores' => $errores]);
-            $id = $modelo->crear($idUsuario, $d['nombre'], $d['monto'], $d['tasa'], $d['pago'], $d['fecha']);
-            responder(201, ['exito' => true, 'mensaje' => 'Deuda registrada correctamente.', 'id' => $id]);
+        $deudaModel->crear($idUsuario, $nombre, $monto, $tasa, $pago, $fecha);
+        avisar('exito', 'Deuda registrada correctamente.', $destino);
 
-        case 'abonar':
-            exigirMetodo('POST');
-            $id    = (int) ($_POST['id_deuda'] ?? 0);
-            $deuda = $id > 0 ? $modelo->obtenerPorId($id, $idUsuario) : null;
-            if (!$deuda) {
-                responder(404, ['exito' => false, 'mensaje' => 'La deuda no existe.', 'errores' => ['id_deuda' => 'Selecciona una deuda válida.']]);
-            }
-            $abonoTxt = trim((string) ($_POST['abono'] ?? ''));
-            $abono    = numeroValido($abonoTxt, 99999999.99);
-            if ($abonoTxt === '') {
-                $error = 'El monto del abono es obligatorio.';
-            } elseif ($abono === null) {
-                $error = 'Escribe un abono mayor a 0 (máximo 2 decimales).';
-            } elseif ($abono > (float) $deuda['saldo_pendiente']) {
-                $error = 'El abono no puede ser mayor al saldo pendiente.';
-            } else {
-                $error = '';
-            }
-            if ($error !== '') responder(422, ['exito' => false, 'mensaje' => 'Revisa los campos marcados.', 'errores' => ['abono' => $error]]);
+    } elseif ($accion == 'abonar') {
+        $id = $_POST['id_deuda'];
+        $abono = trim($_POST['abono']);
 
-            $modelo->abonar($id, $idUsuario, $abono);
-            $nuevo = $modelo->obtenerPorId($id, $idUsuario);
-            responder(200, [
-                'exito'   => true,
-                'mensaje' => 'Pago registrado correctamente.',
-                'saldo'   => (float) $nuevo['saldo_pendiente'],
-            ]);
+        $deuda = $deudaModel->obtenerPorId($id, $idUsuario);
+        if (!$deuda) {
+            avisar('error', 'La deuda no existe.', $destino);
+        }
+        if (!is_numeric($abono) || $abono <= 0) {
+            avisar('error', 'Escribe un abono mayor a 0.', $destino);
+        }
+        if ($abono > $deuda['saldo_pendiente']) {
+            avisar('error', 'El abono no puede ser mayor al saldo pendiente.', $destino);
+        }
 
-        case 'eliminar':
-            exigirMetodo('POST');
-            $id = (int) ($_POST['id_deuda'] ?? 0);
-            if ($id <= 0 || !$modelo->obtenerPorId($id, $idUsuario)) {
-                responder(404, ['exito' => false, 'mensaje' => 'La deuda no existe.']);
-            }
-            $modelo->eliminar($id, $idUsuario);
-            responder(200, ['exito' => true, 'mensaje' => 'Deuda eliminada correctamente.']);
+        $deudaModel->abonar($id, $idUsuario, $abono);
+        avisar('exito', 'Pago registrado correctamente.', $destino);
 
-        default:
-            responder(400, ['exito' => false, 'mensaje' => 'Acción no válida.']);
+    } elseif ($accion == 'eliminar') {
+        $id = $_POST['id_deuda'];
+        if (!$deudaModel->obtenerPorId($id, $idUsuario)) {
+            avisar('error', 'La deuda no existe.', $destino);
+        }
+        $deudaModel->eliminar($id, $idUsuario);
+        avisar('exito', 'Deuda eliminada correctamente.', $destino);
     }
-} catch (Throwable $e) {
+
+    header('Location: ' . $destino);
+    exit;
+
+} catch (PDOException $e) {
     error_log('DeudaController: ' . $e->getMessage());
-    responder(500, ['exito' => false, 'mensaje' => 'Ocurrió un error en el servidor. Intenta más tarde.']);
+    avisar('error', 'Ocurrió un error en el servidor. Intenta más tarde.', $destino);
 }
