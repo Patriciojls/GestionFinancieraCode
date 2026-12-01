@@ -23,7 +23,7 @@ git push
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
 
   <!-- Bootstrap 4 -->
-  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
 
   <!-- Tu CSS -->
@@ -44,8 +44,8 @@ git push
         <a href="#modulos"    class="nav-link-custom">Módulos</a>
         <a href="#precios"    class="nav-link-custom">Precios</a>
         <a href="#equipo"     class="nav-link-custom">Equipo</a>
-        <a href="#contacto"   class="nav-link-custom nav-cta ml-3">Contacto</a>
-        <a href="../views/login.php" class="nav-link-custom nav-cta ml-3">Iniciar Sesión</a>
+        <a href="#contacto"   class="nav-link-custom nav-cta ms-3">Contacto</a>
+        <a href="../views/login.php" class="nav-link-custom nav-cta ms-3">Iniciar Sesión</a>
       </div>
       <!-- Mobile menu -->
       <div id="navmenu-mobile" class="d-none w-100 pb-2">
@@ -54,7 +54,7 @@ git push
         <a href="#modulos"    class="nav-link-custom d-block" onclick="closeMenu()">Módulos</a>
         <a href="#precios"    class="nav-link-custom d-block" onclick="closeMenu()">Precios</a>
         <a href="#equipo"     class="nav-link-custom d-block" onclick="closeMenu()">Equipo</a>
-        <a href="../views/login.php" class="nav-link-custom nav-cta ml-3" onclick="closeMenu()">Iniciar Sesión</a>
+        <a href="../views/login.php" class="nav-link-custom nav-cta ms-3" onclick="closeMenu()">Iniciar Sesión</a>
       </div>
     </div>
   </nav>
@@ -91,7 +91,7 @@ git push
     <div class="container">
       <div class="row align-items-center mb-5">
         <div class="col-lg-6 mb-5 mb-lg-0">
-          <div class="about-img-wrapper pr-lg-4">
+          <div class="about-img-wrapper pe-lg-4">
             <!-- Placeholder imagen -->
             <div style="width:100%;height:400px;background:linear-gradient(135deg,#f0ede4,#e8e0d0);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
               <i class="fas fa-laptop-code" style="font-size:4rem;color:rgba(244,168,32,.5);"></i>
@@ -514,11 +514,32 @@ git push
             </div>
           </div>
           <div class="col-lg-6">
-            <input type="text"     class="contact-form-input" placeholder="Tu nombre completo">
-            <input type="email"    class="contact-form-input" placeholder="Correo electrónico">
-            <input type="tel"      class="contact-form-input" placeholder="Teléfono (opcional)">
-            <textarea              class="contact-form-input" rows="3" placeholder="Mensaje o consulta" style="resize:vertical;"></textarea>
-            <button class="btn-submit">Enviar Mensaje &nbsp;<i class="fas fa-paper-plane"></i></button>
+            <div class="alert alert-success d-none" id="alertaContacto">¡Mensaje enviado! Te responderemos pronto.</div>
+            <div class="alert alert-danger d-none" id="alertaContactoError">No se pudo enviar el mensaje. Revisa los datos e intenta de nuevo.</div>
+
+            <form id="formContacto" method="POST" action="../controllers/ContactoController.php" novalidate>
+              <div class="mb-3">
+                <label for="nombre" class="form-label">Nombre completo</label>
+                <input type="text" class="form-control" id="nombre" name="nombre" maxlength="100" placeholder="Tu nombre completo">
+                <div class="invalid-feedback" id="error-nombre"></div>
+              </div>
+              <div class="mb-3">
+                <label for="correo" class="form-label">Correo electrónico</label>
+                <input type="email" class="form-control" id="correo" name="correo" maxlength="150" placeholder="tucorreo@ejemplo.com">
+                <div class="invalid-feedback" id="error-correo"></div>
+              </div>
+              <div class="mb-3">
+                <label for="telefono" class="form-label">Teléfono (opcional)</label>
+                <input type="tel" class="form-control" id="telefono" name="telefono" maxlength="10" placeholder="10 dígitos">
+                <div class="invalid-feedback" id="error-telefono"></div>
+              </div>
+              <div class="mb-3">
+                <label for="mensaje" class="form-label">Mensaje o consulta</label>
+                <textarea class="form-control" id="mensaje" name="mensaje" rows="3" maxlength="500" placeholder="Escribe tu mensaje"></textarea>
+                <div class="invalid-feedback" id="error-mensaje"></div>
+              </div>
+              <button type="submit" class="btn btn-warning fw-bold">Enviar mensaje <i class="fas fa-paper-plane"></i></button>
+            </form>
           </div>
         </div>
       </div>
@@ -592,8 +613,24 @@ git push
   </button>
 
   <!-- Scripts -->
-  <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.bundle.min.js"></script>
+  <!-- Modal de confirmación del formulario de contacto -->
+  <div class="modal fade" id="modalContacto" tabindex="-1" aria-labelledby="modalContactoTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalContactoTitulo">Enviar mensaje</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">¿Deseas enviar este mensaje?</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-warning" id="btnConfirmarContacto">Sí, enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script src="../js/index.js"></script>
 </body>

@@ -1,79 +1,69 @@
-// login.js — validación de login.php
-document.addEventListener('DOMContentLoaded', function () {
-  const form      = document.getElementById('formLogin');
-  const campos    = [
-    { el: document.getElementById('inputCorreo'), validar: validarCorreo },
-    { el: document.getElementById('inputPass'),   validar: validarPassword }
-  ];
-  const btnOjo    = document.getElementById('togglePassBtn');
-  const btnOk     = document.getElementById('btnConfirmar');
+// login.js — validación del formulario de login.php
+const form = document.getElementById('formLogin');
+const correo = document.getElementById('correo');
+const password = document.getElementById('password');
+const btnVer = document.getElementById('btnVerPassword');
+const btnConfirmar = document.getElementById('btnConfirmar');
+const modal = new bootstrap.Modal(document.getElementById('modalConfirmar'));
 
-  // ----- Ver / ocultar contraseña -----
-  btnOjo.addEventListener('click', function () {
-    const input = document.getElementById('inputPass');
-    const icon  = document.getElementById('passIcon');
-    input.type = input.type === 'password' ? 'text' : 'password';
-    icon.classList.toggle('fa-eye');
-    icon.classList.toggle('fa-eye-slash');
-  });
+// Poner el recuadro rojo y el mensaje debajo del campo
+function mostrarError(input, mensaje) {
+  input.classList.add('is-invalid');
+  document.getElementById('error-' + input.id).textContent = mensaje;
+}
 
-  // ----- Reglas de cada campo (devuelven '' si es válido) -----
-  function validarCorreo(v) {
-    if (v === '') return 'El correo es obligatorio.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Escribe un correo válido (ej. nombre@correo.com).';
-    return '';
-  }
-  function validarPassword(v) {
-    if (v === '') return 'La contraseña es obligatoria.';
-    return '';
-  }
+// Quitar el error de un campo
+function quitarError(input) {
+  input.classList.remove('is-invalid');
+  document.getElementById('error-' + input.id).textContent = '';
+}
 
-  // ----- Mostrar / quitar error (recuadro rojo + mensaje debajo) -----
-  function marcarError(input, mensaje) {
-    const fb = document.getElementById('err-' + input.name);
-    input.classList.add('is-invalid');
-    fb.textContent = mensaje;
-    fb.classList.add('d-block');
-  }
-  function limpiarError(input) {
-    const fb = document.getElementById('err-' + input.name);
-    input.classList.remove('is-invalid');
-    fb.textContent = '';
-    fb.classList.remove('d-block');
+// Revisa los campos; devuelve true si todo está bien
+function validar() {
+  let primerError = null;
+  quitarError(correo);
+  quitarError(password);
+
+  if (correo.value.trim() === '') {
+    mostrarError(correo, 'El correo es obligatorio.');
+    primerError = correo;
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo.value.trim())) {
+    mostrarError(correo, 'Escribe un correo válido (ej. nombre@correo.com).');
+    primerError = correo;
   }
 
-  // Valida todos los campos; lleva el foco al primero inválido
-  function validarFormulario() {
-    let primerInvalido = null;
-    campos.forEach(function (c) {
-      const valor   = c.el.type === 'password' ? c.el.value : c.el.value.trim();
-      const mensaje = c.validar(valor);
-      if (mensaje) {
-        marcarError(c.el, mensaje);
-        if (!primerInvalido) primerInvalido = c.el;
-      } else {
-        limpiarError(c.el);
-      }
-    });
-    if (primerInvalido) { primerInvalido.focus(); return false; }
-    return true;
-  }
-
-  // Quitar el error en cuanto el usuario corrige
-  campos.forEach(function (c) {
-    c.el.addEventListener('input', function () { limpiarError(c.el); });
-  });
-
-  // ----- Envío: validar -> modal -> enviar -----
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    if (validarFormulario()) {
-      $('#modalConfirmar').modal('show');
+  if (password.value === '') {
+    mostrarError(password, 'La contraseña es obligatoria.');
+    if (primerError === null) {
+      primerError = password;
     }
-  });
+  }
 
-  btnOk.addEventListener('click', function () {
-    btnOk.disabled = true;      // evita doble envío
-    form.submit();              // submit() nativo no vuelve a disparar el evento 'submit'
-  });
+  if (primerError !== null) {
+    primerError.focus();
+    return false;
+  }
+  return true;
+}
+
+// Ver / ocultar la contraseña
+btnVer.addEventListener('click', function () {
+  if (password.type === 'password') {
+    password.type = 'text';
+  } else {
+    password.type = 'password';
+  }
+});
+
+// Al enviar: primero validar, luego pedir confirmación en el modal
+form.addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (validar()) {
+    modal.show();
+  }
+});
+
+// Si confirma en el modal, ahora sí se envía al servidor
+btnConfirmar.addEventListener('click', function () {
+  form.submit();
 });

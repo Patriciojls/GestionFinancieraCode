@@ -1,167 +1,96 @@
 <?php
-require_once __DIR__ . '/../models/Usuario.php';
+// AuthController.php — recibe los formularios de login, registro y logout
+session_start();
+require_once '../models/Usuario.php';
 
-// Largo en caracteres; no depende de que la extensión mbstring esté activa
-function longitud(string $texto): int
-{
-    return function_exists('mb_strlen') ? mb_strlen($texto, 'UTF-8') : strlen($texto);
+$accion = '';
+if (isset($_POST['accion'])) {
+    $accion = $_POST['accion'];
 }
 
-class AuthController
-{
-    private ?Usuario $usuarioModel = null;
+if ($accion == 'login') {
+    $correo = trim($_POST['correo']);
+    $password = $_POST['password'];
 
-    public function __construct()
-    {
-        // Iniciamos sesión si no está activa para poder mover los mensajes entre páginas
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+    // Validación en el servidor
+    if ($correo == '' || $password == '') {
+        avisar('error', 'Completa todos los campos', '../views/login.php');
+    }
+    if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+        avisar('error', 'Escribe un correo válido', '../views/login.php');
     }
 
-    // El modelo (y su conexión a la BD) se crea solo cuando se necesita:
-    // así cerrar sesión funciona aunque la base de datos no responda.
-    private function modelo(): Usuario
-    {
-        if ($this->usuarioModel === null) {
-            $this->usuarioModel = new Usuario();
-        }
-        return $this->usuarioModel;
+    try {
+        $usuarioModel = new Usuario();
+        $usuario = $usuarioModel->verificarLogin($correo, $password);
+    } catch (PDOException $e) {
+        avisar('error', 'No se pudo iniciar sesión. Intenta más tarde', '../views/login.php');
     }
 
-    /**
-     * Punto de entrada: lee "accion" del POST y despacha
-     * al método correspondiente de la clase.
-     */
-    public function manejarPeticion(): void
-    {
-        // Solo se aceptan peticiones POST
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->redirigir('../views/login.php', 'error', 'Acción no válida');
-            return;
-        }
-
-        $accion = $_POST['accion'] ?? '';
-
-        match ($accion) {
-            'login'    => $this->login(),
-            'registro' => $this->registro(),
-            'logout'   => $this->logout(),
-            default    => $this->redirigir('../views/login.php', 'error', 'Acción no válida'),
-        };
-    }
-
-    private function login(): void
-    {
-        $correo   = trim($_POST['correo'] ?? '');
-        $password = $_POST['password'] ?? '';
-
-        if ($correo === '' || $password === '') {
-            $this->redirigir('../views/login.php', 'error', 'Completa todos los campos');
-            return;
-        }
-
-        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-            $this->redirigir('../views/login.php', 'error', 'Escribe un correo válido');
-            return;
-        }
-
-        $usuario = $this->modelo()->verificarLogin($correo, $password);
-
-        if ($usuario) {
-            // Evita session fixation: nuevo ID de sesión al autenticar
-            session_regenerate_id(true);
-
-            $_SESSION['id_usuario'] = $usuario['id_usuario'];
-            $_SESSION['nombre']     = $usuario['nombre'];
-            
-            // Redirección directa al Dashboard al tener éxito
-            header("Location: ../views/dashboard.php");
-            exit;
-        } else {
-            $this->redirigir('../views/login.php', 'error', 'Correo o contraseña incorrectos');
-        }
-    }
-
-    private function registro(): void
-    {
-        $nombre    = trim($_POST['nombre'] ?? '');
-        $correo    = trim($_POST['correo'] ?? '');
-        $password  = $_POST['password']  ?? '';
-        $confirmar = $_POST['confirmar'] ?? '';
-
-        if ($nombre === '' || $correo === '' || $password === '' || $confirmar === '') {
-            $this->redirigir('../views/registro.php', 'error', 'Completa todos los campos');
-            return;
-        }
-
-        if (longitud($nombre) < 3 || longitud($nombre) > 100) {
-            $this->redirigir('../views/registro.php', 'error', 'El nombre debe tener entre 3 y 100 caracteres');
-            return;
-        }
-
-        if (!filter_var($correo, FILTER_VALIDATE_EMAIL) || strlen($correo) > 150) {
-            $this->redirigir('../views/registro.php', 'error', 'Escribe un correo válido');
-            return;
-        }
-
-        if (strlen($password) < 8 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
-            $this->redirigir('../views/registro.php', 'error', 'La contraseña debe tener mínimo 8 caracteres, con letras y números');
-            return;
-        }
-
-        if ($password !== $confirmar) {
-            $this->redirigir('../views/registro.php', 'error', 'Las contraseñas no coinciden');
-            return;
-        }
-
-        try {
-            $this->modelo()->registrar($nombre, $correo, $password);
-
-            // Si se registra bien, mandamos el mensaje de éxito hacia el login
-            $this->redirigir('../views/login.php', 'exito', 'Cuenta creada correctamente. ¡Inicia sesión!');
-        } catch (PDOException $e) {
-            // 23000 = violación de restricción (correo UNIQUE duplicado)
-            if ($e->getCode() === '23000') {
-                $this->redirigir('../views/registro.php', 'error', 'El correo ya está registrado');
-            } else {
-                $this->redirigir('../views/registro.php', 'error', 'No se pudo crear la cuenta. Intenta más tarde');
-            }
-        }
-    }
-
-    private function logout(): void
-    {
-        // 1) Vaciar los datos de la sesión
-        $_SESSION = [];
-
-        // 2) Borrar la cookie de sesión del navegador
-        if (ini_get('session.use_cookies')) {
-            $p = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000,
-                $p['path'], $p['domain'], $p['secure'], $p['httponly']);
-        }
-
-        // 3) Destruir la sesión en el servidor
-        session_destroy();
-
-        header("Location: ../views/login.php");
+    if ($usuario) {
+        // Guardamos los datos del usuario en la sesión
+        $_SESSION['id_usuario'] = $usuario['id_usuario'];
+        $_SESSION['nombre'] = $usuario['nombre'];
+        header('Location: ../views/dashboard.php');
         exit;
     }
+    avisar('error', 'Correo o contraseña incorrectos', '../views/login.php');
 
-    /**
-     * Reemplaza al viejo método "responder". 
-     * Guarda el mensaje en la sesión y redirige a la vista correspondiente.
-     */
-    private function redirigir(string $url, string $tipo, string $mensaje): void
-    {
-        $_SESSION['status_tipo']    = $tipo;
-        $_SESSION['status_mensaje'] = $mensaje;
-        header("Location: " . $url);
-        exit;
+} elseif ($accion == 'registro') {
+    $nombre = trim($_POST['nombre']);
+    $correo = trim($_POST['correo']);
+    $password = $_POST['password'];
+    $confirmar = $_POST['confirmar'];
+
+    // Validación en el servidor
+    if ($nombre == '' || $correo == '' || $password == '' || $confirmar == '') {
+        avisar('error', 'Completa todos los campos', '../views/registro.php');
     }
+    if (strlen($nombre) < 3 || strlen($nombre) > 100) {
+        avisar('error', 'El nombre debe tener entre 3 y 100 caracteres', '../views/registro.php');
+    }
+    if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+        avisar('error', 'Escribe un correo válido', '../views/registro.php');
+    }
+    if (strlen($password) < 8) {
+        avisar('error', 'La contraseña debe tener mínimo 8 caracteres', '../views/registro.php');
+    }
+    if ($password != $confirmar) {
+        avisar('error', 'Las contraseñas no coinciden', '../views/registro.php');
+    }
+
+    try {
+        $usuarioModel = new Usuario();
+        $usuarioModel->registrar($nombre, $correo, $password);
+        avisar('exito', 'Cuenta creada correctamente. ¡Inicia sesión!', '../views/login.php');
+    } catch (PDOException $e) {
+        // 23000 = correo repetido (UNIQUE)
+        if ($e->getCode() == 23000) {
+            avisar('error', 'El correo ya está registrado', '../views/registro.php');
+        }
+        avisar('error', 'No se pudo crear la cuenta. Intenta más tarde', '../views/registro.php');
+    }
+
+} elseif ($accion == 'logout') {
+    // 1) Vaciar las variables de sesión
+    session_unset();
+    // 2) Destruir la sesión en el servidor
+    session_destroy();
+    // 3) Caducar la cookie en el navegador
+    setcookie(session_name(), '', time() - 3600, '/');
+    header('Location: ../views/login.php');
+    exit;
+
+} else {
+    header('Location: ../views/login.php');
+    exit;
 }
 
-// ===== Ejecución =====
-$controller = new AuthController();
-$controller->manejarPeticion();
+// Guarda el mensaje en la sesión y regresa a la página indicada
+function avisar($tipo, $mensaje, $destino)
+{
+    $_SESSION['tipo'] = $tipo;
+    $_SESSION['mensaje'] = $mensaje;
+    header('Location: ' . $destino);
+    exit;
+}
