@@ -110,6 +110,9 @@ CREATE TABLE DEUDA (
     -- id_usuario: El deudor.
     id_usuario INT NOT NULL,
     
+    -- nombre: Cómo identifica el usuario la deuda (ej. 'Tarjeta BBVA', 'Crédito auto').
+    nombre VARCHAR(100) NOT NULL,
+    
     -- monto_total: El capital inicial prestado.
     monto_total DECIMAL(10,2) NOT NULL,
     
