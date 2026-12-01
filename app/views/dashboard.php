@@ -59,7 +59,7 @@ if (!isset($_SESSION['id_usuario'])) {
       <a href="demo-cruds/anitacrud.php" class="btn-register" style="width:auto; padding:.8rem 1.5rem;">
         <i class="fas fa-bullseye mr-2"></i> Metas
       </a>
-      <a href="demo-cruds/patriciocrud.html" class="btn-register" style="width:auto; padding:.8rem 1.5rem;">
+      <a href="demo-cruds/patriciocrud.php" class="btn-register" style="width:auto; padding:.8rem 1.5rem;">
         <i class="fas fa-quote-right mr-2"></i> Testimonios
       </a>
     </div>
