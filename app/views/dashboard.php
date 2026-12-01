@@ -64,9 +64,49 @@ if (!isset($_SESSION['id_usuario'])) {
       </a>
     </div>
 
-    <p style="margin-top:2rem; color:#888;">
-      Aquí verás pronto un resumen de tus ingresos, gastos, deudas y metas.
-    </p>
+    <!-- Resumen financiero del mes (se llena desde ResumenController) -->
+    <h5 class="mt-5 mb-3">Resumen de <span id="nombreMes"></span></h5>
+    <div class="row" id="tarjetasResumen">
+      <div class="col-12 col-md-6 col-lg-3 mb-3">
+        <div class="card h-100 text-white" style="background:#1a1a1a; border:1px solid #2a2a2a;">
+          <div class="card-body">
+            <small class="text-uppercase" style="color:#888;"><i class="fas fa-arrow-down text-success mr-1"></i> Ingresos</small>
+            <h3 class="mb-0 mt-2" id="resIngresos">—</h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3 mb-3">
+        <div class="card h-100 text-white" style="background:#1a1a1a; border:1px solid #2a2a2a;">
+          <div class="card-body">
+            <small class="text-uppercase" style="color:#888;"><i class="fas fa-arrow-up text-danger mr-1"></i> Egresos</small>
+            <h3 class="mb-0 mt-2" id="resEgresos">—</h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3 mb-3">
+        <div class="card h-100 text-white" style="background:#1a1a1a; border:1px solid #2a2a2a;">
+          <div class="card-body">
+            <small class="text-uppercase" style="color:#888;"><i class="fas fa-balance-scale mr-1" style="color:#F4A820;"></i> Balance</small>
+            <h3 class="mb-0 mt-2" id="resBalance">—</h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3 mb-3">
+        <div class="card h-100 text-white" style="background:#1a1a1a; border:1px solid #2a2a2a;">
+          <div class="card-body">
+            <small class="text-uppercase" style="color:#888;"><i class="fas fa-file-invoice-dollar mr-1" style="color:#F4A820;"></i> Deuda pendiente</small>
+            <h3 class="mb-0 mt-2" id="resDeuda">—</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h5 class="mt-4 mb-3">Avance de mis metas</h5>
+    <div class="card text-white" style="background:#1a1a1a; border:1px solid #2a2a2a;">
+      <div class="card-body" id="resMetas">
+        <p class="mb-0" style="color:#888;">Cargando...</p>
+      </div>
+    </div>
 
   </div>
 
@@ -89,6 +129,6 @@ if (!isset($_SESSION['id_usuario'])) {
 
   <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../js/dashboard.js"></script>
+  <script src="../js/dashboard.js?v=<?php echo filemtime(__DIR__ . '/../js/dashboard.js'); ?>"></script>
 </body>
 </html>

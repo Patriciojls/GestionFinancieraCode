@@ -25,8 +25,6 @@ git push
   <!-- Bootstrap 4 -->
   <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" rel="stylesheet">
 
-<!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <!-- Tu CSS -->
   <link rel="stylesheet" href="../css/styleGFI.css">
@@ -36,11 +34,7 @@ git push
 
   <!-- ===== NAVBAR ===== -->
   <nav id="navbar">
-    <div class="container-fluid px-0 d-flex align-items-center justify-content-between flex-wrap">
-        <a href="#hero" class="py-3" style="outline:none; display:flex; align-items:center; padding: 4px 0;">
-        <img src="../img/logocompleto.png" alt="GFI Logo letras" style="height: 85px;">
-</a>  
-</a>
+    <div class="container-fluid px-0 d-flex align-items-center justify-content-end flex-wrap">
       <button class="navbar-toggler d-lg-none" onclick="toggleMenu()">
         <span class="navbar-toggler-icon"></span>
       </button>
@@ -82,88 +76,12 @@ git push
           </p>
           <a href="#modulos" class="btn-primary-custom">Conocer Módulos</a>
           <a href="#precios" class="btn-outline-custom">Ver Planes</a>
-
-          
         </div>
 
-        <div class="col-lg-5 d-none d-lg-block pl-5">
-             
- <div class="dashboard-card">
- 
-  <!-- Header de la card -->
-  <div class="dc-header">
-    <div class="dc-header-left">
-      <div class="dc-dot green"></div>
-      <div class="dc-dot yellow"></div>
-      <div class="dc-dot red"></div>
-    </div>
-    <span class="dc-title">Panel Financiero</span>
-    <span class="dc-live"><span class="dc-live-dot"></span> En vivo</span>
-  </div>
- 
-  <!-- Contadores arriba -->
-  <div class="dc-stats">
-    <div class="dc-stat">
-      <span class="dc-stat-label">Ingresos</span>
-      <span class="dc-stat-num green-text" data-target="124500">$0</span>
-      <span class="dc-stat-change up">▲ 12.4%</span>
-    </div>
-    <div class="dc-stat">
-      <span class="dc-stat-label">Gastos</span>
-      <span class="dc-stat-num red-text" data-target="38200">$0</span>
-      <span class="dc-stat-change down">▼ 3.1%</span>
-    </div>
-    <div class="dc-stat">
-      <span class="dc-stat-label">Utilidad</span>
-      <span class="dc-stat-num orange-text" data-target="86300">$0</span>
-      <span class="dc-stat-change up">▲ 8.7%</span>
-    </div>
-  </div>
- 
-  <!-- Gráfica -->
-  <div class="dc-chart-wrapper">
-    <canvas id="heroChart"></canvas>
-  </div>
- 
-  <!-- Barras de progreso -->
-  <div class="dc-bars">
-    <div class="dc-bar-item">
-      <div class="dc-bar-info">
-        <span class="dc-bar-label">Administración negocio</span>
-        <span class="dc-bar-pct">78%</span>
-      </div>
-      <div class="dc-bar-track">
-        <div class="dc-bar-fill orange" data-width="78"></div>
-      </div>
-    </div>
-    <div class="dc-bar-item">
-      <div class="dc-bar-info">
-        <span class="dc-bar-label">Finanzas personales</span>
-        <span class="dc-bar-pct">62%</span>
-      </div>
-      <div class="dc-bar-track">
-        <div class="dc-bar-fill green" data-width="62"></div>
-      </div>
-    </div>
-    <div class="dc-bar-item">
-      <div class="dc-bar-info">
-        <span class="dc-bar-label">Proyección de deudas</span>
-        <span class="dc-bar-pct">45%</span>
-      </div>
-      <div class="dc-bar-track">
-        <div class="dc-bar-fill blue" data-width="45"></div>
-      </div>
-    </div>
-  </div>
- 
-  <!-- Footer -->
-  <div class="dc-footer">
-    <span class="dc-badge">GESTIÓN FINANCIERA</span>
-    <span class="dc-footer-text">Control total de tus finanzas</span>
-             </div>
-            </div>
-          </div>
+        <div class="col-lg-5 mt-5 mt-lg-0 text-center">
+          <img src="../img/logo_web.png" alt="GFI — Gestión Financiera Integral" class="img-fluid hero-logo">
         </div>
+
       </div>
     </div>
   </section>

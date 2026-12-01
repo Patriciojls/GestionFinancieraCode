@@ -578,7 +578,7 @@
       transition: box-shadow .3s;
       display: flex;
       align-items: center;
-      min-height: 60px;
+      min-height: 44px;
     }
     /*color del navbar*/
     .navbar-brand-text img,
@@ -602,7 +602,7 @@
       font-weight: 600;
       font-size: .85rem;
       letter-spacing: .5px;
-      padding: 18px 14px !important;
+      padding: 10px 14px !important;
       text-transform: uppercase;
       transition: color .25s;
       text-decoration: none;
@@ -656,8 +656,9 @@
     .hero-content { 
       position: relative;
       z-index: 2; 
-      padding-top: 80px; 
+      padding-top: 60px; 
     }
+    .hero-logo { max-width: 460px; width: 100%; }
     .hero-badge {
       display: inline-block;
       background: rgba(244,168,32,.15);
