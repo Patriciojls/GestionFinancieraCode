@@ -5,9 +5,12 @@
 --              deudas, metas de ahorro y testimonios).
 -- ============================================================================
 
--- Crea la base de datos solo si no existe para evitar errores de duplicación.
+-- Script único: contiene TODA la base de datos (tablas, planes de membresía y contacto).
+-- ATENCIÓN: borra la base gfi_db anterior (si existe) y la crea desde cero.
+-- Si ya tenías datos que quieras conservar, respáldalos antes de ejecutar.
 SET NAMES utf8mb4;
-CREATE DATABASE IF NOT EXISTS gfi_db;
+DROP DATABASE IF EXISTS gfi_db;
+CREATE DATABASE gfi_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE gfi_db;
 
 -- Propósito: Almacena la información de perfil y credenciales de los usuarios.
