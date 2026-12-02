@@ -6,8 +6,7 @@
 -- ============================================================================
 
 -- Script único: contiene TODA la base de datos (tablas, planes de membresía y contacto).
--- ATENCIÓN: borra la base gfi_db anterior (si existe) y la crea desde cero.
--- Si ya tenías datos que quieras conservar, respáldalos antes de ejecutar.
+
 SET NAMES utf8mb4;
 DROP DATABASE IF EXISTS gfi_db;
 CREATE DATABASE gfi_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
