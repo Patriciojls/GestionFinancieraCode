@@ -28,7 +28,9 @@ if (isset($_SESSION['mensaje'])) {
 </head>
 <body>
   <div class="login-wrapper">
-    <div class="login-left"></div>
+    <div class="login-left">
+      <img src="../img/logo_web.png" alt="GFI — Gestión Financiera Integral" class="img-fluid px-5" style="max-width: 520px;">
+    </div>
 
     <div class="login-right">
       <div class="login-form-wrapper">

@@ -51,9 +51,15 @@ try {
 <body>
   <div class="container py-4">
 
-    <a href="../dashboard.php" class="text-warning text-decoration-none"><i class="fas fa-arrow-left"></i> Volver al dashboard</a>
-    <h2 class="mt-3"><i class="fas fa-arrow-up"></i> Egresos</h2>
-    <p class="text-secondary">Administra y visualiza todo el dinero que sale de tus cuentas</p>
+    <!-- Encabezado: título a la izquierda y logo a la derecha -->
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <a href="../dashboard.php" class="text-warning text-decoration-none"><i class="fas fa-arrow-left"></i> Volver al dashboard</a>
+        <h2 class="mt-3"><i class="fas fa-arrow-up"></i> Egresos</h2>
+        <p class="text-secondary">Administra y visualiza todo el dinero que sale de tus cuentas</p>
+      </div>
+      <img src="../../img/logo_web.png" alt="GFI" height="55" class="d-none d-sm-block">
+    </div>
 
     <!-- Mensaje de éxito o error -->
     <?php if ($mensaje != ''): ?>

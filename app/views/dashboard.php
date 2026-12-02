@@ -54,9 +54,12 @@ $nombreMes = $meses[date('n') - 1] . ' ' . date('Y');
         <h2 class="mb-0">Bienvenido, <?php echo htmlspecialchars($_SESSION['nombre']); ?></h2>
         <p class="text-secondary mb-0">Tu plataforma de gestión financiera</p>
       </div>
-      <button type="button" class="btn btn-warning fw-bold" data-bs-toggle="modal" data-bs-target="#modalLogout">
-        <i class="fas fa-sign-out-alt me-2"></i>Cerrar sesión
-      </button>
+      <div class="d-flex align-items-center gap-3">
+        <img src="../img/logo_web.png" alt="GFI" height="55" class="d-none d-sm-block">
+        <button type="button" class="btn btn-warning fw-bold" data-bs-toggle="modal" data-bs-target="#modalLogout">
+          <i class="fas fa-sign-out-alt me-2"></i>Cerrar sesión
+        </button>
+      </div>
     </div>
 
     <!-- Navegación a las secciones -->
